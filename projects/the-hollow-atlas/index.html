@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>The Hollow Atlas</title>
+<meta name="theme-color" content="#0e1012">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='49' fill='%23141920'/%3E%3Cpath d='M50 0 59 41 100 50 59 59 50 100 41 59 0 50 41 41Z' fill='%23efce90'/%3E%3C/svg%3E">
+</head>
+<body>
+<main id="stage">
+<canvas id="world" aria-label="An interactive globe. Drag to rotate or take the helm to sail."></canvas>
+<div class="shade"></div>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<path id="star" d="M0 -16 2 -3 10 -10 3 -2 16 0 3 2 10 10 2 3 0 16 -2 3 -10 10 -3 2 -16 0 -3 -2 -10 -10 -2 -3Z"/>
+<g id="wheel"><circle r="8"/><circle r="6.7"/><circle r="2.3"/>
+<path id="spoke" d="M0 -11.5V-2.3 M0 11.5V2.3"/>
+<use href="#spoke" transform="rotate(45)"/><use href="#spoke" transform="rotate(90)"/><use href="#spoke" transform="rotate(135)"/></g>
+<g id="corner"><path d="M0 75V0H75 M5 49V5H49 M0 30Q24 24 30 0 M5 23Q15 8 23 5"/><path d="M0 27l3 5 -3 5 -3 -5ZM27 0l5 -3 5 3 -5 3Z" fill="currentColor"/><use href="#star" transform="translate(13 13) scale(.38)" fill="currentColor"/></g>
+</defs></svg>
+<div class="cover">
+<div class="frame"></div>
+<section class="title">
+<svg id="rose" viewBox="-78 -78 156 156" aria-hidden="true"></svg>
+<div class="the">The</div>
+<h1>Hollow<br>Atlas</h1>
+<svg class="rule" viewBox="-150 -10 300 20"><path d="M-150 0H-15l-6 -3 -7 3 7 3 6 -3 M150 0H15l6 -3 7 3 -7 3 -6 -3" stroke="currentColor" fill="none"/><use href="#star" fill="currentColor" transform="scale(.65)"/></svg>
+<button id="play" disabled><span><svg viewBox="-13 -13 26 26"><use href="#wheel"/></svg><b>Take the helm</b></span></button>
+</section>
+<div id="rotate"><svg viewBox="0 0 32 23"><path d="M4 14a14 6 0 1 1 5 3 M3 8l.5 6 6 -1 M16 2v19M13 5l3 -3 3 3M13 18l3 3 3 -3"/></svg> Drag to rotate</div>
+</div>
+<div id="hud">
+<button id="home" class="round" title="Return to title" aria-label="Return to title"><svg viewBox="0 0 24 24"><path d="M20 12H4m7 -7 -7 7 7 7"/></svg></button>
+<div id="bearing"><span></span><strong></strong><span></span></div>
+<div id="info"><div id="sea"></div><div id="coords"></div></div>
+<div id="dial"><svg viewBox="-78 -78 156 156"></svg></div>
+<div id="sail">
+<div class="throttle"><button data-key="KeyW" aria-label="Ahead">▲</button><div id="speed"></div><button data-key="KeyS" aria-label="Astern">▼</button></div>
+<button data-key="KeyA" aria-label="Turn left">◀︎</button><button id="anchor" title="Stop or resume (Space)" aria-label="Stop or resume"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v13 M8 10h8 M3 14q9 14 18 0 M3 18v-4h4 M21 18v-4h-4"/></svg></button><button data-key="KeyD" aria-label="Turn right">▶︎</button></div>
+<div id="views">
+<button class="round" id="view" title="Cycle camera (C)" aria-label="Cycle camera"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.6" ry="9"/><path d="M3 12h18M5 6.7Q12 10 19 6.7M5 17.3Q12 14 19 17.3"/></svg></button>
+<button class="round" id="plus" aria-label="Zoom in">+</button><button class="round" id="minus" aria-label="Zoom out">−</button>
+</div>
+<div id="prompt"></div>
+<div id="tips"><kbd>W</kbd><kbd>S</kbd> Speed <kbd>A</kbd><kbd>D</kbd> Steer <kbd>C</kbd> View <kbd>Space</kbd> Anchor</div>
+</div>
+<div id="tools">
+<button class="round" id="sound" aria-label="Toggle sound" title="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5 -5v16l-5 -5H3Z"/><path id="off" d="m16 10 5 5m0 -5 -5 5"/><path id="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button>
+<button class="round" id="help" title="Sailing guide" aria-label="Sailing guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6 -2 10 1 4 -3 10 -1V5q-6 -2 -10 1v14"/></svg></button>
+<button class="round" id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</div>
+<dialog>
+<button id="close" aria-label="Close guide">×</button>
+<svg viewBox="-13 -13 26 26" class="helm"><use href="#wheel"/></svg>
+<h2>Sailing guide</h2>
+<p>Set your speed and let the liner run. Turn even at rest, or go astern to back out of a cove.</p>
+<dl>
+<dt>W / S &nbsp; or &nbsp; ↑ / ↓</dt><dd>Ahead / astern</dd>
+<dt>A / D &nbsp; or &nbsp; ← / →</dt><dd>Port / starboard</dd>
+<dt>Space</dt><dd>Anchor / resume</dd>
+<dt>C &nbsp; or &nbsp; globe button</dt><dd>Change view</dd>
+<dt>Scroll / pinch</dt><dd>Zoom</dd>
+<dt>Drag</dt><dd>Look around</dd>
+<dt>H</dt><dd>Hide instruments</dd>
+</dl>
+<p>On touchscreens, hold the arrows to sail and tap the anchor to stop. Look for a turning waterwheel to moor at a port.</p>
+<p class="clue">Where lanterns meet a curled edge, follow their light.</p>
+</dialog>
+</main>
+<script type="module" src="/main.js"></script>
+</body></html>

@@ -1,0 +1,22 @@
+import {chromium} from 'playwright'
+const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
+const page=await browser.newPage({viewport:{width:1280,height:800}})
+page.on('console',m=>console.log(m.text().slice(0,1200)))
+page.on('pageerror',m=>console.log(m))
+await page.goto('http://localhost:3000/')
+await page.waitForSelector('.ready #play',{timeout:30000})
+async function snap(name,ms=1400){
+ await page.waitForTimeout(ms)
+ await page.screenshot({path:'/tmp/'+name+'.jpg',quality:94,timeout:30000})
+ console.log(name,await page.locator('#coords').textContent())
+}
+await snap('cover')
+await page.click('#play')
+await snap('helm',5300)
+await page.keyboard.down('w')
+await page.waitForTimeout(3600)
+await page.keyboard.up('w')
+await snap('sail')
+await page.keyboard.press('c')
+await snap('high',2000)
+await browser.close()

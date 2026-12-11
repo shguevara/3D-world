@@ -1,0 +1,7 @@
+node_modules/
+dist/
+The Hollow Atlas.html
+__pycache__/
+.env
+.env.*
+.DS_Store

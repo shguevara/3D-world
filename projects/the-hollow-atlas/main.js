@@ -1,0 +1,411 @@
+import './style.css'
+import * as T from 'three'
+import charts from "./world.json"
+import {visibility,V,D,PI,Y,globe,xy,east,tangent,basis,group,mesh,ball,glow,flat,hot,makeAtlas,clock,seams,roll,lip,height,R,canvasTex} from './atlas'
+import {ship,bridge,fixture,port,ports,mills} from './miniatures'
+
+const $=s=>document.querySelector(s)
+const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
+for(let i=0;i<4;i++){
+ const x=i===0||i===3?'left':'right',y=i<2?'top':'bottom'
+ $('.frame').insertAdjacentHTML('beforeend','<svg class="corner" style="'+x+':-1px;'+y+':-1px;transform:rotate('+i*90+'deg)"><use href="#corner"/></svg>')
+}
+let rose='<g stroke="currentColor" fill="none" stroke-width=".8">'
+for(const r of [43,46,51,54,61])rose+='<circle r="'+r+'"/>'
+for(let i=0;i<120;i++)rose+='<path transform="rotate('+i*3+')" d="M0 54v'+(i%5?3:7)+'"/>'
+for(let i=0;i<16;i++){
+ let a=i%2?i:((i+2)%16)
+ const r=i%2?41:52
+ rose+='<path transform="rotate('+a*22.5+')" d="M-5 0L0 -'+r+' 5 0Z"/>'
+}
+for(let a=0;a<360;a+=45){
+ let r=a%90===0?76:51
+ rose+='<g transform="rotate('+a+')"><path fill="#191410" d="M-7 -7L0 -'+r+' 7 -7 0 0Z"/><path fill="currentColor" d="M0 0L0 -'+r+' -7 -7Z"/></g>'
+}
+rose+='<circle r="8" fill="#211a10"/><circle r="5"/><circle r="2" fill="currentColor"/></g>'
+$('#rose').innerHTML=rose
+$('#dial svg').innerHTML='<g id="card">'+rose.replaceAll('76','57')+'<g font-size="14" fill="currentColor" text-anchor="middle"><text y="-63">N</text><text y="73">S</text><text y="5" x="-68">W</text><text y="5" x="68">E</text></g></g><path d="M-5 -52L0 -67 5 -52Z" fill="#ec7640"/>'
+
+const canvas=$('#world'),renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.08,2400)
+const ambient=new T.AmbientLight(0xffeed8,1.32),light=new T.DirectionalLight(0xffe2b5,2.35)
+light.position.set(-5,7,4)
+scene.add(ambient,light)
+const blue=new T.DirectionalLight(0xabcaff,1.15);blue.position.set(7,3,-4);scene.add(blue)
+const world=group(scene),stand=fixture(scene)
+const sun=group(scene)
+ball(sun,flat(0xffedaf),0,0,0,3.1);glow(sun,0,0,0,52,0xffb54c,.72);glow(sun,0,0,0,18,0xffbc33,1)
+for(let i=0;i<3;i++){
+ let o=mesh(sun,new T.TorusGeometry(4.3+.26*i,.066,6,72),flat(0xf9c759))
+ o.rotation.set(i*.87,i*1.14,0)
+}
+const dust=()=>{
+ const points=[]
+ for(let j=0;j<1200;j++){
+  const n=V().randomDirection().multiplyScalar(125+Math.random()*210);points.push(...n.toArray())
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(points,3))
+ const dots=new T.Points(g,new T.PointsMaterial({color:0xffdc93,size:.27,transparent:true,opacity:.55}))
+ scene.add(dots);return dots
+}
+const motes=dust()
+const gl=renderer.getContext(),vendor=gl.getExtension('WEBGL_debug_renderer_info')
+const software=vendor&&/swiftshader|llvmpipe/i.test(gl.getParameter(vendor.UNMASKED_RENDERER_WEBGL))
+let W,H,lowRes=false
+function resize(){
+ W=innerWidth;H=innerHeight
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.8,Math.sqrt((lowRes?470000:2500000)/(W*H))))
+ renderer.setSize(W,H,false);camera.aspect=W/H
+}
+resize();window.addEventListener('resize',resize)
+
+const hero=ship(world,true),wheel=bridge(hero),start=globe(-8,-5)
+let n=start.clone(),f=tangent(n,seams[0]),p=V(),up=V()
+let sea=0,speed=0,lastSpeed=6,crossing=null,playing=false,blend=0,started=false,ready=false
+let zoom=.19,wantZoom=.19,yaw=0,pitch=0,orbitX=0,orbitY=0,free=0,steer=0
+let dragging=false,paused=false,tips=0,sky=false
+const keys={},fleet=[]
+function setBoat(boat,point,normal,forward,scale=1){
+ for(const g of boat.children)if(g.isSprite){g.scale.setScalar((g.scale0??=g.scale.x)*(2.35-1.35*blend))}
+ let right=V().crossVectors(forward,normal).normalize()
+ const bob=Math.sin(clock.value*1.76+point.x*.08)
+ boat.position.copy(point).addScaledVector(normal,.035*bob+.02)
+ basis(boat,right,normal,forward.clone().negate())
+ boat.rotateZ(bob*.036);boat.rotateX(.022*Math.sin(clock.value*2.7));boat.scale.setScalar(scale)
+}
+class Wake{
+ constructor(count,color,opacity){
+  this.count=count;this.samples=[]
+  const g=new T.BufferGeometry()
+  this.pos=new T.BufferAttribute(new Float32Array(6*count),3)
+  g.setAttribute('position',this.pos)
+  let indices=[]
+  for(let j=0;j<count-1;j++){let k=j*2;indices.push(k,k+1,k+2,k+1,k+2,k+3)}
+  g.setIndex(indices);g.setDrawRange(0,0)
+  const mat=new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity,depthWrite:false})
+  if(count>1000){
+   const uv=[]
+   for(let j=0;j<count;j++)uv.push(0,j/25,1,j/25)
+   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+   const texture=canvasTex(64,256,c=>{
+    c.fillStyle='rgba(255,255,255,.24)';c.fillRect(0,0,64,256)
+    c.fillStyle='white';c.fillRect(25,0,14,256)
+    for(let j=0;j<410;j++)c.fillRect(Math.random()*64,Math.random()*256,Math.random()*5,Math.random()*23)
+   })
+   texture.wrapT=T.RepeatWrapping
+   mat.map=texture
+  }
+  this.obj=mesh(world,g,mat);this.obj.frustumCulled=false
+ }
+ add(point,normal,dist=.3,width=.092){
+  let prev=this.samples.at(-1)
+  if(prev&&prev.distanceTo(point)<dist)return
+  this.samples.push(point.clone().addScaledVector(normal,.105))
+  if(this.samples.length>this.count)this.samples.shift()
+  this.update(width)
+ }
+ update(width){
+  const a=this.samples
+  for(let j=0;j<a.length;j++){
+   const d=V().subVectors(a[Math.min(j+1,a.length-1)],a[Math.max(0,j-1)])
+   const w=V().crossVectors(d,a[j]).normalize().multiplyScalar(typeof width==='number'?width:width(j/a.length))
+   this.pos.setXYZ(j*2,...a[j].clone().add(w).toArray())
+   this.pos.setXYZ(j*2+1,...a[j].clone().sub(w).toArray())
+  }
+  this.pos.needsUpdate=true;this.obj.geometry.setDrawRange(0,Math.max(0,a.length-1)*6)
+ }
+}
+const history=new Wake(12000,0xffdfab,.75)
+function foams(){
+ return [-1,1,0].map(j=>new Wake(j?85:66,0xffedc9,j?.82:.49))
+}
+const bow=foams()
+function foam(wakes,p,normal,forward,s){
+ const right=V().crossVectors(forward,normal),r=p.length()
+ for(let j=0;j<3;j++){
+  let side=[-1,1,0][j],wake=wakes[j]
+  wake.samples=[]
+  for(let k=0;k<wake.count;k++){
+   const t=k/wake.count
+   const w=side*(.42+1.44*(1-t)+Math.sin(k*.98+clock.value*5)*.018)*s
+   const a=p.clone().addScaledVector(right,w).addScaledVector(forward,-(1.12+11*(1-t))*s).setLength(r+(r<94?-1:1)*.107)
+   if(wakes===bow&&started&&speed>0){
+    const index=history.samples.length-1-Math.round((1.12+11*(1-t))*s/.27)
+    if(index>=0){
+     const old=history.samples[index],prev=history.samples[Math.max(index-1,0)]
+     if(old.distanceTo(a)<19){
+      const cross=V().crossVectors(old.clone().sub(prev),old).normalize()
+      a.copy(old).addScaledVector(cross,w*(sea?-1:1)).setLength(old.length())
+     }
+    }
+   }
+   wake.samples.push(a)
+  }
+  wake.update(t=>s*(j===2?.19+.09*Math.sin(t*36+clock.value*4):.053+.017*Math.sin(t*51))*t)
+ }
+}
+function liner(i,a,b,c,d,phase,span){
+ const from=globe(a,b),to=globe(c,d)
+ fleet.push({i,from,to,phase,span,boat:ship(world),wake:foams()})
+}
+function updateFleet(t){
+ for(const {i,from,to,phase,span,boat,wake} of fleet){
+  const a=phase+t/span,u=(1-Math.cos(a))*.5
+  const v=from.clone().lerp(to,u).normalize(),dir=tangent(v,to.clone().sub(from)).multiplyScalar(Math.sin(a)>0?1:-1)
+  const m=v.clone().multiplyScalar(R[i]),normal=v.clone().multiplyScalar(i?-1:1)
+  let scale=1.87-blend
+  setBoat(boat,m,normal,dir,scale)
+  foam(wake,m,normal,dir,scale)
+ }
+}
+function turn(a){f.applyAxisAngle(up,-a).normalize()}
+function advance(dt){
+ const held=k=>keys[k]?1:0
+ const gas=held('KeyW')-held('KeyS')
+ if(gas)speed=clamp(speed+gas*dt*7,-4,12)
+ steer=mix(steer,held('KeyD')-held('KeyA'),1-Math.exp(-8*dt))
+ if(crossing){
+  const c=crossing
+  // The current carries the boat around the lip. Steering along the
+  // rim changes the spot where the liner emerges on the other side.
+  const bank=steer*Math.sin(c.t*PI)
+  c.dir.applyAxisAngle(c.center,bank*dt*.46*(sea?-1:1))
+  c.t=clamp(c.t+dt*clamp(Math.abs(speed)*.017+.10,.13,.28),0,1)
+  const angle=PI*(sea?1-c.t:c.t)
+  let here=roll(c.center,c.dir,angle)
+  n=here.n;up=here.up;f=here.f.multiplyScalar(sea?-1:1).applyAxisAngle(up,-bank*.7);p=here.p
+  if(c.t===1){
+   sea=1-sea;crossing=null;speed=Math.max(Math.abs(speed),4)
+   n.addScaledVector(f,.001).normalize()
+  }
+ }else{
+  up.copy(n).multiplyScalar(sea?-1:1)
+  turn(steer*1.42*dt)
+  const next=n.clone().addScaledVector(f,speed*dt/R[sea]).normalize()
+  const ahead=next.clone().addScaledVector(f,Math.sign(speed)*.015).normalize()
+  const pier=ports.some(port=>{
+   if(port.i!==sea||next.distanceTo(port.n)>.085)return false
+   const boat=port.p.worldToLocal(ahead.clone().multiplyScalar(R[sea]))
+   return boat.z<1.7||boat.z<5.1&&(Math.abs(boat.x-3.35)<.98||Math.abs(boat.x+3.8)<.98)
+  })
+  if(pier||height(sea,ahead)>.04||height(sea,next)>.04){
+   speed=0
+  }else{
+   n=next;f=tangent(n,f)
+  }
+  up.copy(n).multiplyScalar(sea?-1:1);p.copy(n).multiplyScalar(R[sea])
+  for(const center of seams)if(center.dot(n)>Math.cos(lip)&&speed!==0){
+   crossing={center,dir:tangent(center,n),t:0}
+   sky=false;yaw=pitch=0
+   break
+  }
+ }
+ if(speed||crossing)history.add(p,up,.26,.05+smooth(zoom,.2,.88)*.25)
+}
+function positionCamera(dt){
+ const portrait=W<=H,aspect=W/H
+ const radius=portrait?Math.min(.22,aspect*.414):Math.min(.396,aspect*.26)
+ const dist=101*Math.sqrt(1+1/Math.pow(2*radius*Math.tan(22*D),2))
+ const g=globe(orbitX,orbitY)
+ const titleCam=g.clone().multiplyScalar(dist)
+ const titleUp=Y.clone().applyAxisAngle(g,.20)
+ const k=smooth(blend,0,1)
+ const cx=portrait?0:.168,cy=portrait?-.217:-.007
+ camera.fov=mix(44,64,k)
+ camera.setViewOffset(W,H,-W*cx*(1-k),-H*cy*(1-k),W,H)
+ stand.visible=blend<.13
+ stand.children.slice(1).forEach(base=>base.visible=!portrait)
+ stand.quaternion.setFromUnitVectors(V(0,0,1),g)
+ zoom=mix(zoom,wantZoom,1-Math.exp(-5*dt))
+ if(!dragging&&free<=0){
+  yaw*=Math.exp(-3*dt);pitch*=Math.exp(-3*dt)
+ }
+ free-=dt
+ const pull=crossing?smooth(Math.min(crossing.t,1-crossing.t),0,.22):0
+ const z=mix(zoom,.128,pull)
+ let dir=f.clone().applyAxisAngle(up,-yaw*(1-smooth(z,.69,.94)))
+ const right=V().crossVectors(dir,up).normalize()
+ const highView=smooth(z,.69,.94)
+ let elevation=clamp(.136+.165*smooth(z,0,.19)+1.04*smooth(z,.19,.61)+.23*smooth(z,.58,.84)+pitch*(1-highView),-1.54,1.66)
+ const behind=mix(3.3+(1-Math.exp(-z*7))*12.6,6.7,pull)
+ const high=sea?Math.min(76,1.1+z*10+Math.pow(z,2.4)*65):1.1+z*10+Math.pow(z,3.3)*136
+ const eye=p.clone().addScaledVector(up,high).addScaledVector(dir,-behind*(1-z))
+
+ const deck=smooth(z,0,.08)
+ eye.lerp(hero.localToWorld(V(0,1.624,-.619)),1-deck)
+ if(sea)elevation-=.19*(1-smooth(z,.22,.52))*(1-pull)
+ if(sky)elevation=-1.32
+ const look=dir.clone().multiplyScalar(Math.cos(elevation)).addScaledVector(up,-Math.sin(elevation))
+ const aim=V().crossVectors(right,look)
+ const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,aim,look.negate()))
+ if(highView>0){
+  const tilt=new T.Quaternion().setFromAxisAngle(right,-pitch*highView)
+  const pan=new T.Quaternion().setFromAxisAngle(f,-yaw*highView)
+  const rot=pan.multiply(tilt)
+  eye.applyQuaternion(rot)
+  q.premultiply(rot)
+ }
+ camera.position.copy(titleCam).lerp(eye,k)
+ camera.up.copy(titleUp)
+ camera.lookAt(0,0,0)
+ camera.quaternion.slerp(q,k)
+}
+function anchor(){
+ if(crossing)return
+ if(speed){lastSpeed=speed;speed=0}else speed=lastSpeed||6
+}
+function cycle(){
+ if(sea&&wantZoom>=.07&&wantZoom<.45&&!sky){
+  sky=true;yaw=pitch=0;return
+ }
+ sky=false
+ wantZoom=wantZoom<.07?.23:wantZoom<.45?.62:wantZoom<.85?1:0
+ yaw=pitch=0
+}
+function updateHud(){
+ const [a,b]=xy(n),north=tangent(n,Y)
+ const h=(Math.round(Math.atan2(f.dot(east(n))*(sea?-1:1),f.dot(north))/D)+360)%360
+ $('#card').setAttribute('transform','rotate('+(-h)+')')
+ $('#bearing strong').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]+' '+String(h).padStart(3,'0')+'°'
+ $('#coords').textContent=Math.abs(b).toFixed(1)+'° '+(b>0?'N':'S')+'   '+Math.abs(a).toFixed(1)+'° '+(a>0?'E':'W')
+ $('#speed').textContent=speed.toFixed(1)+' kn'
+ $('#sea').textContent=crossing?'The fold':sea?'Inner sea':'Outer sea'
+ const port=ports.find(t=>t.i===sea&&n.distanceTo(t.n)<.09)
+ $('#prompt').textContent=port?(speed===0?'Moored at ':'')+port.name:''
+ $('#tips').style.opacity=tips>0?1:0
+}
+function enter(){
+ if(!ready)return
+ playing=true;started=true;tips=9
+ document.body.classList.add('playing')
+}
+function home(){
+ playing=false;orbitX=orbitY=0
+ document.body.classList.remove('playing','hidden')
+}
+$('#home').onclick=home;$('#play').onclick=enter
+$('#view').onclick=cycle;$('#anchor').onclick=anchor
+$('#plus').onclick=()=>{sky=false;wantZoom=clamp(wantZoom-.16,0,1)}
+$('#minus').onclick=()=>{sky=false;wantZoom=clamp(wantZoom+.16,0,1)}
+$('#help').onclick=()=>{paused=true;$('dialog').showModal()}
+$('#close').onclick=()=>$('dialog').close()
+$('dialog').onclose=()=>paused=false
+$('dialog').onclick=e=>{if(e.target===$('dialog')&&e.clientX<$('dialog').getBoundingClientRect().left)$('dialog').close()}
+$('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+if(!document.fullscreenEnabled)$('#full').hidden=true
+const keycode=e=>({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code]||e.code
+window.addEventListener('keydown',e=>{
+ if(paused)return
+ if(e.code==='Space')e.preventDefault()
+ if(e.repeat)return
+ if(e.code==='KeyG')$('#help').click()
+ if(!playing){if(e.code==='Enter'||e.code==='Space')enter();return}
+ if(e.code==='KeyC')cycle()
+ if(e.code==='Space')anchor()
+ if(e.code==='KeyH')document.body.classList.toggle('hidden')
+ if(e.code==='Escape')home()
+ keys[keycode(e)]=true
+})
+window.addEventListener('keyup',e=>keys[keycode(e)]=false)
+window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false})
+for(let btn of document.querySelectorAll('[data-key]')){
+ btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);keys[btn.dataset.key]=true;btn.classList.add('down')}
+ btn.onlostpointercapture=()=>{keys[btn.dataset.key]=false;btn.classList.remove('down')}
+}
+canvas.onwheel=e=>{
+ sky=false
+ if(playing)wantZoom=clamp(wantZoom+e.deltaY*.00083,0,1)
+}
+const touches=new Map()
+const distance=()=>{let [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);dragging=true
+ touches.set(e.pointerId,e)
+}
+canvas.onlostpointercapture=e=>{touches.delete(e.pointerId);dragging=touches.size>0;free=zoom>.71?4:1.5}
+canvas.onpointermove=e=>{
+ const prev=touches.get(e.pointerId)
+ if(!prev)return
+ sky=false
+ const diff=touches.size===2?distance():0
+ touches.set(e.pointerId,e)
+ let dx=e.x-prev.x,dy=e.y-prev.y
+ if(!playing){
+  orbitX-=dx*.19;orbitY=clamp(orbitY+dy*.19,-85,85)
+ }else if(diff>0)wantZoom=clamp(wantZoom+(diff-distance())*.003,0,1)
+ else{
+  yaw-=dx*.006
+  pitch=clamp(pitch-dy*.005,-1.75,zoom>.7?1.75:1.25)
+ }
+}
+let audio
+$('#sound').onclick=async()=>{
+ if(!audio){
+  audio=new AudioContext()
+  const buf=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate),out=buf.getChannelData(0)
+  let v=0
+  for(let i=0;i<out.length;i++){v=v*.978+(Math.random()-.5)*.118;out[i]=v}
+  const ocean=audio.createBufferSource();ocean.buffer=buf;ocean.loop=true
+  const low=audio.createBiquadFilter();low.frequency.value=440
+  const volume=audio.createGain();volume.gain.value=.3
+  ocean.connect(low).connect(volume).connect(audio.destination)
+  const lfo=audio.createOscillator(),amp=audio.createGain();lfo.frequency.value=.115;amp.gain.value=.16
+  lfo.connect(amp).connect(volume.gain);lfo.start();ocean.start()
+  for(const f of [87.3,131,174.8,220.2,261.7]){
+   const osc=audio.createOscillator(),g=audio.createGain()
+   osc.frequency.value=f;g.gain.value=.013;osc.connect(g).connect(audio.destination);osc.start()
+  }
+  await audio.resume()
+ }else if(audio.state==='running')await audio.suspend()
+ else await audio.resume()
+ $('#sound').setAttribute('aria-pressed',audio.state==='running')
+}
+let last=performance.now()
+function frame(time){
+ const dt=Math.min((time-last)*.001,.22);last=time
+ if(!paused){
+  clock.value+=dt
+  blend=clamp(blend+dt*(playing?.52:-.75),0,1)
+  tips-=dt
+  if(playing)for(let j=0;j<4;j++)advance(dt/4)
+  else if(!started){up.copy(n);p.copy(n).multiplyScalar(100)}
+  const scale=2.15-1.15*smooth(blend,.15,.9)+smooth(zoom,.55,1)*blend*.82
+  setBoat(hero,p,up,f,scale);wheel.rotation.z=-steer*1.7
+  if(!started||(!crossing&&speed>0))foam(bow,p,up,f,scale)
+  const wakeWidth=.05+.28*smooth(zoom,.2,.9)
+  history.obj.material.opacity=.16+.79*smooth(zoom,.1,.65)
+  if(Math.abs((history.width??0)-wakeWidth)>.002){history.update(wakeWidth);history.width=wakeWidth}
+  for(const w of bow)w.obj.visible=!started||(!crossing&&speed>0)
+  updateFleet(clock.value)
+  for(let m of mills){m.rotation.x-=dt*(.56+.24*Math.sin(clock.value*.27));m.position.y=1.09+.072*Math.sin(clock.value*.97)}
+  sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
+  positionCamera(dt)
+  if(playing)updateHud()
+  const reduce=software&&(playing||dragging)
+  if(lowRes!==reduce){lowRes=reduce;resize()}
+  visibility(camera,sea,!!crossing||blend<1&&sea===1,n)
+  renderer.render(scene,camera)
+ }
+ requestAnimationFrame(frame)
+}
+async function init(){
+ await makeAtlas(world)
+ charts.harbours.forEach(args=>port(world,...args))
+ liner(0,-34,-19,-4,-26,1.41,21)
+ liner(0,2,11,33,27,1.04,23)
+ liner(0,6,-9,27,-3,1.4,17)
+ liner(0,-4,24,-3,8,.9,12)
+ liner(1,-10,-9,20,0,2.4,17)
+ liner(1,11,15,20,27,.8,11)
+ for(let j=0;j<13;j++){
+  const n=globe(3+j*1.27,1+j*.59+Math.sin(j*.38)*1.24)
+  const t=n.multiplyScalar(100.52)
+  ball(world,hot,...t.toArray(),.219)
+  glow(world,...t.toArray(),3.7)
+ }
+ frame(performance.now())
+ document.body.classList.add('ready')
+ ready=true;$('#play').disabled=false
+}
+init()
