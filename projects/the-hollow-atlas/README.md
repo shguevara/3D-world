@@ -2,6 +2,14 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 1.3 · The Other Voyagers
+
+Hay siete barcos y cinco puertos. Tocá un barco en movimiento en el globo de la portada o navegá a su lado y pulsá **B**. El cartel de embarque muestra la carga y el destino. Al cambiar de barco, el capitán anterior desanda tu recorrido para volver a su ruta. Cada barco conserva la estela que dibujaste con él durante la sesión.
+
+Pulsá **F** para activar el audio y hacer sonar el silbato. Si alguien te oye cerca, te responde. Para descubrir un paso, buscá al **Petrel**, al **Vesper** o al **Saffron**. Los tres cruzan el mismo pliegue con rumbos distintos. En los puertos podés ver las grúas en acción durante las escalas.
+
+Hay algo más en cada mar. En aguas abiertas, poné la cámara baja y quedate un rato al ancla o navegá a menos de 3,6 nudos.
+
 ## 1.2 · The Hours of Brass
 
 Pulsá **T** o tocá el reloj de latón para ajustar la hora del mundo en el que estás. **Hold light** mantiene la hora mientras navegás. **Resume cycle** vuelve a poner en marcha ese reloj. Cada día dura seis minutos de simulación en la mansión y tres minutos y cuarenta y dos segundos en el interior.
@@ -33,6 +41,8 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Acelerar o dar marcha atrás | W / S o ↑ / ↓ |
 | Virar | A / D o ← / → |
 | Fondear o retomar la marcha | Espacio |
+| Embarcar en un barco cercano | B |
+| Hacer sonar el silbato | F |
 | Ir al timón | 1 |
 | Activar o silenciar el audio | M |
 | Cambiar de cámara | C |
@@ -50,11 +60,14 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run portable` genera `The Hollow Atlas.html` con los recursos integrados para jugar sin conexión.
 - `npm test` ejecuta una travesía con Playwright. Dejá `npm run dev` activo en otra terminal. La prueba usa Chromium en `/usr/bin/chromium` y guarda capturas en `/tmp`.
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
+- `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
 
 ## Archivos principales
 
 - `main.js` controla la navegación, las cámaras y la estela.
+- `voyages.js` contiene la flota, las rutas y la navegación autónoma.
+- `bestiary.js` anima las criaturas de tinta.
 - `sea.js` define el oleaje, el movimiento del casco y los trazos animados. El canal verde de los mapas de altura guarda la distancia a la costa.
 - `hours.js` controla los ciclos de luz, los haces de los faros, las sombras y los bancos de niebla.
 - `sound.js` sintetiza y mezcla el ambiente, los mecanismos y las resonancias con Web Audio.

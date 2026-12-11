@@ -73,6 +73,7 @@ export function glow(p,x,y,z,size,color=0xff8628,opacity=.8){
 }
 const data=[],maps=[],terrain=[]
 export const vessel={
+ beast:{value:V()},axis:{value:V()},ripple:{value:0},
  shipPosition:{value:V()},shipHeading:{value:V()},vesselSpeed:{value:0}
 }
 export function height(i,n){
@@ -82,7 +83,8 @@ export function height(i,n){
 const frag=`
 uniform sampler2D chart;
 uniform float time,side;
-uniform vec3 seams[4];
+uniform vec3 seams[4],beast,axis;
+uniform float ripple;
 varying vec3 pos;
 varying float elevation;
 varying vec2 coord;
@@ -128,6 +130,14 @@ void main(){
  c*=lit;
  c+=sea*(waveInk(base,d,waveHeight)+max(0.,shine)*vec3(.85,.71,.56)*(.28+.72*sea));
  c+=pow(rim,4.)*vec3(.42,.31,.22)*(.58+nl*.65);
+ if(ripple>0. && distance(base,beast)<12.){
+  vec3 rel=base-beast;
+  float along=dot(rel,axis);
+  float r=length(vec2(along*(side<0.?.14:.24),length(rel-along*axis)*.71));
+  float crest=sin(r*17.-time*4.+.64*a);
+  c*=1.-.76*ripple*(1.-smoothstep(.48,1.18,r));
+  c+=vec3(.61,.49,.33)*ripple*smoothstep(.76,1.,crest)*(1.-smoothstep(.81,1.65,r));
+ }
  c=patina(c,n,eye,d,sea,seam,.5*a);
  gl_FragColor=vec4(c,1.);
 }`

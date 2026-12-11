@@ -128,3 +128,14 @@ kbd:not(kbd+kbd){margin-left:10px}
 #timeDial[aria-expanded=true]{background:#49351c;border-color:var(--gold)}
 @media(max-aspect-ratio:1/1){body:not(.playing) #hours{left:50%;transform:translateX(-50%)}}
 @media(max-width:390px){.playing #tools{gap:4px}#bearing{left:54px;font-size:11px}}
+#liner{margin-top:3px;letter-spacing:.13em;font-size:11px;text-transform:uppercase}
+#liner:before{content:"";background:var(--pennant);display:inline-block;clip-path:polygon(0 0,100% 23%,75% 53%,100% 87%,0 100%);width:15px;height:10px;margin-right:6px}
+#board{position:absolute;bottom:86px;left:50%;translate:-50% 0;min-width:205px;border:1px solid #b9965e;outline:1px solid #c2a57270;outline-offset:-4px;background:linear-gradient(145deg,#292016ee,#0d1114ef);color:#ffe1ab;box-shadow:0 4px 18px #07070970;padding:10px 20px 9px;letter-spacing:.065em;white-space:nowrap}
+#destination{font:italic 16px 'EB Garamond',serif;letter-spacing:.02em;color:#e6c698}
+#board:not([hidden])~#prompt{bottom:164px}
+#horn.calling{color:#171008;background:#efc581;box-shadow:0 0 18px #ffae57a1}
+@media(max-width:590px){
+ #board{min-width:0;padding:9px 12px;max-width:48vw;font-size:12px;bottom:82px}
+ #destination{font-size:13px;white-space:normal}
+ #dial{left:6px;width:66px}
+}

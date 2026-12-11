@@ -2,7 +2,10 @@ import * as T from 'three'
 import {decorations,V,PI,Y,group,mesh,box,rod,line,ball,glow,batch,brass,dark,paper,hot,gold,matte,flat,globe,tangent,east,basis,height,R,canvasTex} from './atlas'
 
 const black=matte(0x12161a),red=matte(0x9e3019),roof=matte(0x553124),planks=matte(0x8c502d)
-export function ship(parent,player=false){
+export function ship(parent,spec){
+ const livery=matte(spec.paint)
+ const signal=flat(spec.signal)
+
  const p=group(parent)
  // Bow faces local -Z. Portlights, deck rails, raked funnels and wire stays.
  const outline=[[-.42,1.52],[-.56,.98],[-.56,-.94],[-.38,-1.56],[0,-2.08],[.38,-1.56],[.56,-.94],[.56,.98],[.42,1.52],[0,1.74]]
@@ -11,7 +14,7 @@ export function ship(parent,player=false){
   let geo=new T.ExtrudeGeometry(profile,{depth:d,bevelEnabled:false})
   geo.rotateX(PI/2);mesh(p,geo,m,0,y,0)
  }
- hull(.13,.21,.96,red);hull(.43,.31,1,black);hull(.46,.03,1.015,brass);hull(.49,.03,.97,planks)
+ hull(.13,.21,.96,livery);hull(.43,.31,1,black);hull(.46,.03,1.015,brass);hull(.49,.03,.97,planks)
  for(let j=0;j<2;j++){
   const w=.45-j*.08,d=1.28-j*.23,h=.61+j*.27
   box(p,paper,0,h,0,2*w,.24,2*d)
@@ -26,14 +29,14 @@ export function ship(parent,player=false){
    for(let i=-3;i<=3;i++)line(p,dark,V(side*w,h+.14,i*d/3),V(side*w,h+.26,i*d/3),.009)
   }
  }
- for(let z of [-.37,.34]){
-  rod(p,red,0,1.25,z,.143,.15,.46).rotation.x=.1
+ for(let k=0;k<spec.pipes;k++){
+  const z=(k-(spec.pipes-1)/2)*.49
+  rod(p,livery,0,1.25,z,.143,.15,.46).rotation.x=.1
   rod(p,black,0,1.5,z+.024,.15,.15,.18).rotation.x=.1
   rod(p,brass,0,1.42,z+.02,.155,.155,.032)
   rod(p,black,0,1.05,z,.171,.171,.12)
  }
- for(let sign of [-1,1]){
-  if(sign===-1&&player)continue
+ for(let sign of [1]){
   const z=sign*1.32
   line(p,dark,V(0,.45,z),V(0,1.86,z+.11),.027)
   line(p,dark,V(-.46,1.43,z+.063),V(.46,1.43,z+.063),.019)
@@ -43,12 +46,26 @@ export function ship(parent,player=false){
    glow(p,s*.36,.78,sign*.76,1.65,0xff9c24,.96)
   }
   ball(p,hot,0,1.84,z+.11,.052)
-  glow(p,0,1.85,z+.11,1.42)
+  glow(p,0,1.85,z+.11,1.42,spec.signal)
   line(p,dark,V(0,1.68,z+.1),V(0,.55,sign*1.63),.008)
  }
- box(p,red,0,1.7,1.63,.025,.16,.4)
- if(!player)line(p,dark,V(0,1.79,-1.22),V(0,1.79,1.41),.009)
- if(!player)for(let i=-5;i<=5;i++) ball(p,hot,0,1.79,i*.222,.029)
+ box(p,livery,0,1.69,1.63,.025,.16,.4)
+ // A brass-bordered transom and a signal lantern for each funnel.
+ const plaque=canvasTex(512,112,(ctx,w,h)=>{
+  ctx.fillStyle='#21130e';ctx.fillRect(0,0,w,h)
+  ctx.strokeStyle='#daaa61';ctx.lineWidth=6;ctx.strokeRect(3,3,w-6,h-6)
+  ctx.fillStyle='#ffe4a1';ctx.font='bold 74px serif';ctx.textAlign='center'
+  ctx.fillText(spec.name.toUpperCase(),w/2,82,476)
+ })
+ plaque.colorSpace=T.SRGBColorSpace
+ mesh(p,new T.PlaneGeometry(.81,.178),new T.MeshBasicMaterial({map:plaque}),0,.338,1.752)
+ for(let k=0;k<spec.pipes;k++){
+  const x=(k-(spec.pipes-1)*.5)*.29
+  ball(p,signal,x,1.42,1.46,.062)
+  glow(p,x,1.42,1.5,.71,spec.signal,.91)
+ }
+ glow(p,0,1.9,1.44,1.85,spec.signal,.69)
+ box(p,livery,0,.75,1.284,.91,.071,.022)
  batch(p);return p
 }
 export const mills=[],ports=[]
@@ -167,4 +184,63 @@ export function bridge(boat){
  ball(wheel,brass,0,0,0,.041)
  batch(wheel)
  return wheel
+}
+
+// A small derrick on each quay. The boom swings toward a liner during
+// its stop and the tackle lifts a parcel clear before slewing inboard.
+export function waterfront(port,index){
+ const yard=group(port.p),cranes=[]
+ for(const side of [-1,1]){
+  const x=side<0?-3.8:3.35
+  for(let i=0;i<4;i++){
+   const z=.4+i*.55,xx=x+side*.14
+   box(yard,planks,xx,.58,z,.57,.55,.47)
+   for(let dx of [-.18,.18])box(yard,brass,xx+dx,.58,z,.037,.567,.483)
+  }
+  const boom=group(yard)
+  boom.position.set(x,.28,3.05)
+  rod(boom,dark,0,1.49,0,.088,.128,3)
+  line(boom,brass,V(0,.6,0),V(-side*1.8,2.74,0),.055)
+  line(boom,black,V(0,3,0),V(-side*1.8,2.74,0),.019)
+  ball(boom,brass,-side*1.8,2.74,0,.109)
+  const load=group(boom);load.position.x=-side*1.8
+  box(load,planks,0,0,0,.52,.45,.46)
+  for(let dx of [-.15,.15])box(load,brass,dx,0,0,.033,.464,.47)
+  batch(boom);batch(load)
+  const rope=rod(boom,black,-side*1.8,1.5,0,.014,.014,1,5)
+  cranes.push({boom,load,rope,side})
+ }
+ const birds=[]
+ for(let j=0;j<5;j++){
+  const gull=group(yard),wings=[]
+  for(let sign of [-1,1]){
+   const wing=group(gull)
+   const shape=new T.Shape()
+   shape.moveTo(0,0);shape.lineTo(sign*.21,.138);shape.lineTo(sign*.47,.026)
+   shape.lineTo(sign*.22,.067);shape.lineTo(0,-.034)
+   mesh(wing,new T.ShapeGeometry(shape),new T.MeshBasicMaterial({color:0xe7cca0,side:T.DoubleSide}))
+   wings.push(wing)
+  }
+  birds.push({gull,wings})
+ }
+ batch(yard)
+ return (time,traffic)=>{
+  const phase=time*.42+index*1.4
+  birds.forEach(({gull,wings},k)=>{
+   const a=phase+k*.66,h=4.7+k*.42+Math.sin(a*2.38)
+   gull.position.set(7*Math.sin(a),h,3+5.1*Math.cos(a))
+   gull.rotation.y=a-PI/2
+   wings[0].rotation.z=Math.sin(time*8+k)*.43
+   wings[1].rotation.z=-wings[0].rotation.z
+  })
+  for(const {boom,load,rope,side} of cranes){
+   const docked=traffic.find(v=>v.wait>0&&!v.log.length&&v.pose.i===port.i&&
+    v.pose.p.distanceTo(port.p.position)<7&&(v.id%2?1:-1)===side)
+   const t=docked?(docked.stop-docked.wait)/docked.stop*PI*4:0
+   boom.rotation.y=side*(1.65+.72*Math.cos(t))
+   load.position.y=1.95-.93*Math.cos(2*t)
+   rope.scale.y=2.74-load.position.y
+   rope.position.y=2.74-rope.scale.y/2
+  }
+ }
 }

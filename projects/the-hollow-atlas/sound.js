@@ -182,5 +182,35 @@ export function createSound(ctx){
   })
   glints.forEach(({vol},i)=>glide(vol,.014*(1+.56*Math.sin(.39*t+i*2))/(1+.44*i)))
  }
- return {update}
+ // Each whistle has a tuned steam chord and its own breath envelope.
+ function whistle(note,pan,level,short=false){
+  const t=ctx.currentTime,duration=short?.42:1.17
+  const out=stereo(cabin,pan),voice=gain(out)
+  voice.gain.setValueAtTime(0,t)
+  voice.gain.linearRampToValueAtTime(.088*level,t+.086)
+  voice.gain.setTargetAtTime(.061*level,t+.11,.12)
+  voice.gain.setTargetAtTime(0,t+duration,.13)
+  for(const [ratio,amplitude] of [[1,1],[1.493,.48],[2.009,.29],[3.012,.12],[4.01,.065]]){
+   const o=ctx.createOscillator()
+   o.frequency.setValueAtTime(note*ratio*.91,t)
+   o.frequency.setTargetAtTime(note*ratio,t,.052)
+   o.frequency.setTargetAtTime(note*ratio*.94,t+duration,.15)
+   o.connect(gain(voice,amplitude))
+   o.start(t);o.stop(t+duration+.91)
+  }
+  play(fibres,out,0,.026*level,1.74)
+ }
+ function breathing(pan,level){
+  const wash=ctx.createBiquadFilter()
+  wash.type='lowpass';wash.frequency.value=940
+  wash.connect(cabin)
+  const b=ctx.createBufferSource(),g=gain(stereo(wash,pan))
+  b.buffer=noise;b.playbackRate.value=.62
+  const t=ctx.currentTime
+  g.gain.setValueAtTime(0,t)
+  g.gain.linearRampToValueAtTime(.76*level,t+.19)
+  g.gain.setTargetAtTime(0,t+.26,.42)
+  b.start(t);b.stop(t+2.6)
+ }
+ return {update,whistle,breathing}
 }

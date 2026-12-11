@@ -1,3 +1,5 @@
+import {bestiary} from './bestiary'
+import {castOff,manifest,remember,sail} from './voyages'
 import {makeHours,lightWorld} from './hours'
 import {createSound} from './sound'
 import {swellGLSL,floatHull} from './sea'
@@ -5,7 +7,7 @@ import './style.css'
 import * as T from 'three'
 import charts from "./world.json"
 import {vessel,visibility,V,D,PI,Y,globe,xy,east,tangent,basis,group,mesh,ball,glow,flat,hot,makeAtlas,clock,seams,roll,lip,height,R,canvasTex} from './atlas'
-import {ship,bridge,fixture,port,ports,mills} from './miniatures'
+import {ship,bridge,waterfront,fixture,port,ports,mills} from './miniatures'
 
 const $=s=>document.querySelector(s)
 const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
@@ -65,7 +67,9 @@ function resize(){
 }
 resize();window.addEventListener('resize',resize)
 
-const hero=ship(world,true),wheel=bridge(hero),start=globe(-8,-5)
+const start=globe(-8,-5)
+let hero,wheel,captain,nearby,history,quays,encounters
+let exchange=0,hornTime=-10
 let n=start.clone(),f=tangent(n,seams[0]),p=V(),up=V()
 let sea=0,speed=0,lastSpeed=6,crossing=null,playing=false,blend=0,started=false,ready=false
 let zoom=.19,wantZoom=.19,yaw=0,pitch=0,orbitX=0,orbitY=0,free=0,steer=0
@@ -121,29 +125,41 @@ class Wake{
  }
  add(point,normal,dist=.3,width=.092){
   let prev=this.samples.at(-1)
-  if(prev&&prev.distanceTo(point)<dist)return
-  this.samples.push(point.clone().addScaledVector(normal,.105))
+  if(!this.split&&prev&&prev.distanceTo(point)<dist)return
+  const sample=point.clone().addScaledVector(normal,.105)
+  // Cut the strip at each change of command while retaining earlier voyages.
+  sample.cut=this.split
+  this.split=false
+  this.samples.push(sample)
   if(this.samples.length>this.count)this.samples.shift()
   this.update(width)
  }
  update(width){
-  const a=this.samples
+  const a=this.samples,index=this.obj.geometry.index
   for(let j=0;j<a.length;j++){
-   const d=V().subVectors(a[Math.min(j+1,a.length-1)],a[Math.max(0,j-1)])
+   const next=a[j+1],prev=a[j-1]
+   if(this.count>1000&&next){
+    const k=j*2
+    index.array.set(next.cut?[k,k,k,k,k,k]:[k,k+1,k+2,k+1,k+2,k+3],j*6)
+   }
+   const d=V().subVectors(next&&!next.cut?next:a[j],prev&&!a[j].cut?prev:a[j])
    const w=V().crossVectors(d,a[j]).normalize().multiplyScalar(typeof width==='number'?width:width(j/a.length))
    this.pos.setXYZ(j*2,...a[j].clone().add(w).toArray())
    this.pos.setXYZ(j*2+1,...a[j].clone().sub(w).toArray())
   }
+  if(this.count>1000)index.needsUpdate=true
   this.pos.needsUpdate=true;this.obj.geometry.setDrawRange(0,Math.max(0,a.length-1)*6)
  }
 }
-const history=new Wake(12000,0xffdfab,.75)
+
 function foams(){
  return [-1,1,0].map(j=>new Wake(j?85:66,0xffedc9,j?.82:.49))
 }
 const bow=foams()
 function foam(wakes,p,normal,forward,s){
  const right=V().crossVectors(forward,normal),r=p.length()
+ let first=history.samples.length-1
+ if(wakes===bow&&!history.split)while(first>0&&history.samples.length-first<85&&!history.samples[first].cut)first--
  for(let j=0;j<3;j++){
   let side=[-1,1,0][j],wake=wakes[j]
   wake.samples=[]
@@ -153,7 +169,7 @@ function foam(wakes,p,normal,forward,s){
    const a=p.clone().addScaledVector(right,w).addScaledVector(forward,-(1.12+11*(1-t))*s).setLength(r+(r<94?-1:1)*.107)
    if(wakes===bow&&started&&speed>0){
     const index=history.samples.length-1-Math.round((1.12+11*(1-t))*s/.27)
-    if(index>=0){
+    if(index>first){
      const old=history.samples[index],prev=history.samples[Math.max(index-1,0)]
      if(old.distanceTo(a)<19){
       const cross=V().crossVectors(old.clone().sub(prev),old).normalize()
@@ -166,19 +182,77 @@ function foam(wakes,p,normal,forward,s){
   wake.update(t=>s*(j===2?.19+.09*Math.sin(t*36+clock.value*4):.053+.017*Math.sin(t*51))*t)
  }
 }
-function liner(i,a,b,c,d,phase,span){
- const from=globe(a,b),to=globe(c,d)
- fleet.push({i,from,to,phase,span,boat:ship(world),wake:foams()})
+function makeFleet(){
+ for(const [id,spec] of manifest.entries()){
+  const boat=ship(world,spec),v=castOff(ports,id)
+  const helm=bridge(boat);helm.visible=false
+  fleet.push({...v,boat,wheel:helm,wake:foams(),track:new Wake(12000,0xffdfab,.75)})
+ }
+ quays=ports.map(waterfront)
+ takeCommand(fleet[0])
+}
+function takeCommand(v){
+ captain=v;hero=v.boat;wheel=v.wheel;history=v.track
+ history.split=true;v.reply=0;wheel.visible=true
+ $('#liner').textContent='S.S. '+v.spec.name
+ $('#liner').style.setProperty('--pennant','#'+v.spec.signal.toString(16).padStart(6,'0'))
+ v.wait=0;v.delay=0
+}
+function signal(v,kind){
+ if(audio?.state!=='running'||v.pose.i!==sea||!playing||zoom>.75)return
+ const delta=v.pose.p.clone().sub(p),range=delta.length()
+ if(range>49)return
+ const pan=delta.normalize().dot(V(1,0,0).applyQuaternion(camera.quaternion))
+ soundscape.whistle(v.spec.note,pan,1-smooth(range,3,49),kind!=='depart')
+}
+function hail(){
+ if(!playing||clock.value-hornTime<2.6)return
+ hornTime=clock.value
+ if(audio?.state!=='running')soundButton.click()
+ soundscape?.whistle(captain.spec.note,0,1)
+ const neighbour=fleet.filter(v=>v!==captain&&v.pose.i===sea&&!v.pose.fold&&v.pose.p.distanceTo(p)<36)
+   .sort((a,b)=>a.pose.p.distanceTo(p)-b.pose.p.distanceTo(p))[0]
+ if(neighbour)neighbour.reply=clock.value+1.6
+}
+function embark(v){
+ if(!v||v===captain||v.pose.fold||crossing||!ready)return
+ // Hull, wheel, whistle and route stay with each vessel. Never draw a
+ // wake across the gap when a player transfers to another ship.
+ captain.pose={i:sea,n:n.clone(),p:p.clone(),f:f.clone(),up:up.clone(),fold:false}
+ captain.delay=8
+ captain.wheel.rotation.z=0;captain.wheel.visible=false
+ takeCommand(v)
+ sea=v.pose.i;n=v.pose.n.clone();f=v.pose.f.clone();up=v.pose.up.clone();p=v.pose.p.clone()
+ speed=v.velocity;lastSpeed=v.spec.pace
+ yaw=pitch=steer=0;sky=false;nearby=null;exchange=1.8
+ if(!playing)enter()
+}
+function closest(){
+ if(crossing||exchange>0)return null
+ const choices=fleet.filter(v=>v!==captain&&v.pose.i===sea&&!v.pose.fold&&v.pose.p.distanceTo(p)<14)
+ return choices.sort((a,b)=>a.pose.p.distanceTo(p)-b.pose.p.distanceTo(p))[0]
 }
 function updateFleet(t,dt){
- for(const {i,from,to,phase,span,boat,wake} of fleet){
-  const a=phase+t/span,u=(1-Math.cos(a))*.5
-  const v=from.clone().lerp(to,u).normalize(),dir=tangent(v,to.clone().sub(from)).multiplyScalar(Math.sin(a)>0?1:-1)
-  const m=v.clone().multiplyScalar(R[i]),normal=v.clone().multiplyScalar(i?-1:1)
-  let scale=1.87-blend
-  setBoat(boat,m,normal,dir,scale,dt)
-  foam(wake,m,normal,dir,scale)
+ exchange-=dt
+ for(const v of fleet){
+  if(v===captain)continue
+  // Hold outside an occupied berth. A departing vessel has priority.
+  const remaining=v.sign===1?v.length-v.at:v.at
+  const berth=v.route[v.sign===1?v.route.length-1:0].p
+  const hold=!v.log.length&&!v.wait&&remaining>6&&remaining<9&&fleet.some(other=>
+   other!==v&&berth.distanceTo(other===captain?p:other.pose.p)<2.8)
+  if(hold)v.velocity=0
+  else sail(v,dt,signal)
+  if(v.reply&&v.reply<t){v.reply=0;signal(v,'reply')}
+  const {p:point,up:normal,f:dir,fold}=v.pose
+  const scale=1.78-blend*.88
+  setBoat(v.boat,point,normal,dir,scale,dt)
+  const moving=v.velocity>.25&&!fold
+  for(const line of v.wake)line.obj.visible=moving
+  if(moving)foam(v.wake,point,normal,dir,scale)
  }
+ for(const line of captain.wake)line.obj.visible=false
+ for(const quay of quays)quay(t,fleet)
 }
 function turn(a){f.applyAxisAngle(up,-a).normalize()}
 function advance(dt){
@@ -221,6 +295,10 @@ function advance(dt){
    sky=false;yaw=pitch=0
    break
   }
+ }
+ if(speed||crossing){
+  if(!captain.log.length)remember(captain,captain.pose)
+  remember(captain,{i:sea,n,p,f,up,fold:!!crossing})
  }
  if(speed||crossing)history.add(p,up,.26,.05+smooth(zoom,.2,.88)*.25)
 }
@@ -297,7 +375,16 @@ function updateHud(){
  $('#sea').textContent=crossing?'The fold':sea?'Inner sea':'Outer sea'
  const port=ports.find(t=>t.i===sea&&n.distanceTo(t.n)<.09)
  $('#prompt').textContent=port?(speed===0?'Moored at ':'')+port.name:''
- $('#tips').style.opacity=tips>0?1:0
+ nearby=closest()
+ const boarding=$('#board')
+ boarding.hidden=!nearby
+ if(nearby){
+  const destination=ports[nearby.sign>0?nearby.spec.to:nearby.spec.from]
+  $('#boardName').textContent='Board '+nearby.spec.name
+  $('#destination').textContent=nearby.spec.cargo+' · '+destination.name
+ }
+ $('#horn').classList.toggle('calling',clock.value-hornTime<1.3)
+ $('#tips').style.opacity=tips>0&&!nearby?1:0
 }
 function enter(){
  hours.open(false)
@@ -311,6 +398,8 @@ function home(){
  document.body.classList.remove('playing','hidden')
 }
 $('#home').onclick=home;$('#play').onclick=enter
+$('#board').onclick=()=>embark(nearby)
+$('#horn').onclick=hail
 $('#view').onclick=cycle;$('#anchor').onclick=anchor
 $('#plus').onclick=()=>{sky=false;wantZoom=clamp(wantZoom-.16,0,1)}
 $('#minus').onclick=()=>{sky=false;wantZoom=clamp(wantZoom+.16,0,1)}
@@ -333,6 +422,8 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyG')$('#help').click()
  if(!playing){if(e.code==='Enter'||e.code==='Space')enter();return}
  if(e.code==='Digit1'){sky=false;wantZoom=yaw=pitch=0}
+ if(e.code==='KeyB')embark(nearby)
+ if(e.code==='KeyF')hail()
  if(e.code==='KeyC')cycle()
  if(e.code==='Space')anchor()
  if(e.code==='KeyH'){hours.open(false);document.body.classList.toggle('hidden')}
@@ -349,16 +440,41 @@ canvas.onwheel=e=>{
  sky=false
  if(playing)wantZoom=clamp(wantZoom+e.deltaY*.00083,0,1)
 }
+let pressed=null
+function pickVessel(e){
+ if(playing||!ready||blend>0)return null
+ const point=new T.Vector2(e.x,e.y)
+ let best=22,picked=null
+ for(const v of fleet){
+  if(v===captain||v.pose.fold||v.pose.i!==0)continue
+  if(v.pose.n.dot(camera.position)<101)continue
+  const screen=v.boat.position.clone().project(camera)
+  const d=point.distanceTo(new T.Vector2(W*(1+screen.x)/2,H*(1-screen.y)/2))
+  if(d<best){best=d;picked=v}
+ }
+ return picked
+}
+canvas.onpointerup=e=>{
+ const match=pressed&&Math.hypot(e.x-pressed.x,e.y-pressed.y)<7
+ if(match)embark(pressed.v)
+ pressed=null
+}
 const touches=new Map()
 const distance=()=>{let [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
 canvas.onpointerdown=e=>{
+ pressed=touches.size?null:{x:e.x,y:e.y,v:pickVessel(e)}
  canvas.setPointerCapture(e.pointerId);dragging=true
  touches.set(e.pointerId,e)
 }
 canvas.onlostpointercapture=e=>{touches.delete(e.pointerId);dragging=touches.size>0;free=zoom>.71?4:1.5}
 canvas.onpointermove=e=>{
  const prev=touches.get(e.pointerId)
- if(!prev)return
+ if(!prev){
+  const v=pickVessel(e)
+  canvas.style.cursor=v?'pointer':''
+  canvas.title=v?'Board S.S. '+v.spec.name:''
+  return
+ }
  sky=false
  const diff=touches.size===2?distance():0
  touches.set(e.pointerId,e)
@@ -426,6 +542,11 @@ function frame(time){
   if(Math.abs((history.width??0)-wakeWidth)>.002){history.update(wakeWidth);history.width=wakeWidth}
   for(const w of bow)w.obj.visible=!started||(!crossing&&speed>0)
   updateFleet(clock.value,dt)
+  encounters(dt,playing,sea,n,f,speed,zoom,crossing,point=>{
+   const delta=point.clone().sub(p)
+   const volume=.6*(1-smooth(delta.length(),10,43))
+   if(audio?.state==='running')soundscape.breathing(delta.normalize().dot(V(1,0,0).applyQuaternion(camera.quaternion)),volume)
+  })
   for(let m of mills){m.rotation.x-=dt*(.56+.24*Math.sin(clock.value*.27));m.position.y=1.09+.072*Math.sin(clock.value*.97)}
   sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
   positionCamera(dt)
@@ -443,19 +564,15 @@ function frame(time){
 async function init(){
  await makeAtlas(world)
  charts.harbours.forEach(args=>port(world,...args))
- liner(0,-34,-19,-4,-26,1.41,21)
- liner(0,2,11,33,27,1.04,23)
- liner(0,6,-9,27,-3,1.4,17)
- liner(0,-4,24,-3,8,.9,12)
- liner(1,-10,-9,20,0,2.4,17)
- liner(1,11,15,20,27,.8,11)
+ makeFleet()
  for(let j=0;j<13;j++){
   const n=globe(3+j*1.27,1+j*.59+Math.sin(j*.38)*1.24)
   const t=n.multiplyScalar(100.52)
   ball(world,hot,...t.toArray(),.219)
   glow(world,...t.toArray(),3.7)
  }
- renderHours=lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,blue,motes,ports,software,ships:[hero,...fleet.map(s=>s.boat)]})
+ renderHours=lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,blue,motes,ports,software,ships:fleet.map(v=>v.boat)})
+ encounters=bestiary(world,ports)
  frame(performance.now())
  document.body.classList.add('ready')
  ready=true;$('#play').disabled=false
