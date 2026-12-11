@@ -2,6 +2,12 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 1.1 · The Living Ink
+
+Pulsá **M** para activar el sonido. Al tomar el mando, pulsá **1** para subir al puente. Probá girar a babor y soltar el timón, o acercarte al molino con auriculares. El motor responde a la velocidad y la acústica cambia al cruzar los pliegues. Todo el audio se sintetiza en el navegador.
+
+Los contornos de tinta se alejan de la costa en el exterior y viajan hacia ella en el interior. El casco abre las líneas al avanzar. Su balanceo y su cabeceo siguen el oleaje.
+
 ## Cómo abrirlo
 
 Desde la raíz del repositorio, con Node.js 24 y npm instalados, ejecutá
@@ -21,6 +27,8 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Acelerar o dar marcha atrás | W / S o ↑ / ↓ |
 | Virar | A / D o ← / → |
 | Fondear o retomar la marcha | Espacio |
+| Ir al timón | 1 |
+| Activar o silenciar el audio | M |
 | Cambiar de cámara | C |
 | Mirar alrededor | Arrastrar |
 | Acercar o alejar | Rueda del ratón o gesto de pinza |
@@ -38,7 +46,9 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 
 ## Archivos principales
 
-- `main.js` controla la navegación, las cámaras, el audio y la estela.
+- `main.js` controla la navegación, las cámaras y la estela.
+- `sea.js` define el oleaje, el movimiento del casco y los trazos animados. El canal verde de los mapas de altura guarda la distancia a la costa.
+- `sound.js` sintetiza y mezcla el ambiente, los mecanismos y las resonancias con Web Audio.
 - `atlas.js` dibuja las superficies, las letras en relieve y los pasos entre mapas.
 - `miniatures.js` construye los barcos, el timón, los puertos y los molinos.
 - `index.html` y `style.css` definen la interfaz.

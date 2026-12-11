@@ -64,14 +64,19 @@ def plate(idx):
   z=np.minimum(z,np.maximum(abs(across)-3.4,abs(inside-2.5)-3.05)+np.cos(5*across)*.12)
  land=z>0
  print('coasts',flush=True)
- d=nd.distance_transform_edt(~land).astype('f')
+ # Keep the coast continuous across the antimeridian. The second channel stores
+ # distance in plate pixels, with subpixel precision near the shore.
+ d=nd.distance_transform_edt(np.pad(~land,((0,0),(160,160)),mode='wrap'))[:,160:-160].astype('f')
  e=nd.distance_transform_edt(land).astype('f')
  grain=np.random.randn(H,W).astype('f')
  cloud=noise(7)*.6+noise(31)*.35+noise(105)*.19+noise(357)*.11
  ridge=1-np.abs(noise(55)*.6+noise(118)*.29+noise(281)*.12)
  h=land*(.28+np.clip(e/45,0,1)*(.22+.52*ridge+.11*cloud))
  h=nd.gaussian_filter(h,2)
- Image.fromarray(np.uint8(np.clip(h*240,0,255))).resize((W//2,H//2)).save('public/h%d.png'%idx)
+ size=(W//2,H//2)
+ reliefMap=Image.fromarray(np.uint8(np.clip(h*240,0,255))).resize(size)
+ coast=Image.fromarray(np.uint8(np.clip(d*2,0,255))).resize(size,Image.Resampling.BILINEAR)
+ Image.merge('RGB',(reliefMap,coast,Image.new('L',size))).save('public/h%d.png'%idx)
  relief=(np.gradient(h,axis=1)+np.gradient(h,axis=0))*550
  patina=cloud*17+grain*8+relief+noise(520)*3
  patina-=np.exp(-e/21)*57
@@ -79,7 +84,7 @@ def plate(idx):
  patina-=np.where((e==4)|(e==8)|(e==9),42,0)
  patina-=np.where((x-y+np.sin(x*.14)*2)%6<1.6,12,0)
  water=grain*4+cloud*6+noise(240)*2
- water+=np.exp(-d/32)*33+np.exp(-d/45)*np.where((d**.8)%5<1,94,0)
+ water+=np.exp(-d/32)*33
  water+=np.where(d<2,124,0)
  wave=(y+1.1*np.sin(x*.15+y*.32)+1.7*np.sin(x*.041+y*.08)+.5*grain)
  water+=np.where((wave%6<1.6)&(noise(700)>.04),27,0)

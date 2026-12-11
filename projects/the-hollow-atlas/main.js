@@ -1,7 +1,9 @@
+import {createSound} from './sound'
+import {swellGLSL,floatHull} from './sea'
 import './style.css'
 import * as T from 'three'
 import charts from "./world.json"
-import {visibility,V,D,PI,Y,globe,xy,east,tangent,basis,group,mesh,ball,glow,flat,hot,makeAtlas,clock,seams,roll,lip,height,R,canvasTex} from './atlas'
+import {vessel,visibility,V,D,PI,Y,globe,xy,east,tangent,basis,group,mesh,ball,glow,flat,hot,makeAtlas,clock,seams,roll,lip,height,R,canvasTex} from './atlas'
 import {ship,bridge,fixture,port,ports,mills} from './miniatures'
 
 const $=s=>document.querySelector(s)
@@ -66,13 +68,15 @@ let sea=0,speed=0,lastSpeed=6,crossing=null,playing=false,blend=0,started=false,
 let zoom=.19,wantZoom=.19,yaw=0,pitch=0,orbitX=0,orbitY=0,free=0,steer=0
 let dragging=false,paused=false,tips=0,sky=false
 const keys={},fleet=[]
-function setBoat(boat,point,normal,forward,scale=1){
+function setBoat(boat,point,normal,forward,scale,dt){
  for(const g of boat.children)if(g.isSprite){g.scale.setScalar((g.scale0??=g.scale.x)*(2.35-1.35*blend))}
  let right=V().crossVectors(forward,normal).normalize()
- const bob=Math.sin(clock.value*1.76+point.x*.08)
- boat.position.copy(point).addScaledVector(normal,.035*bob+.02)
+ const player=boat===hero
+ const [heave,pitch,roll]=floatHull(boat,point,right,forward,clock.value,dt,
+  player&&crossing?0:1,player?steer*speed/12:0)
+ boat.position.copy(point).addScaledVector(normal,heave+.022)
  basis(boat,right,normal,forward.clone().negate())
- boat.rotateZ(bob*.036);boat.rotateX(.022*Math.sin(clock.value*2.7));boat.scale.setScalar(scale)
+ boat.rotateZ(roll);boat.rotateX(pitch);boat.scale.setScalar(scale)
 }
 class Wake{
  constructor(count,color,opacity){
@@ -95,6 +99,20 @@ class Wake{
    })
    texture.wrapT=T.RepeatWrapping
    mat.map=texture
+  }
+  // Apply the same radial displacement to the original unmodified route.
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.seaTime=clock
+   shader.vertexShader='uniform float seaTime;\n'+swellGLSL+"\n"+shader.vertexShader.replace('#include <begin_vertex>',`
+    vec3 transformed=position;
+    float radius=length(position);
+    float side=radius>94.?1.:-1.;
+    float surface=94.+side*6.;
+    if(abs(radius-surface)<.22){
+     vec3 n=position/radius;
+     transformed+=n*side*swell(n*surface,seaTime);
+    }
+   `)
   }
   this.obj=mesh(world,g,mat);this.obj.frustumCulled=false
  }
@@ -149,13 +167,13 @@ function liner(i,a,b,c,d,phase,span){
  const from=globe(a,b),to=globe(c,d)
  fleet.push({i,from,to,phase,span,boat:ship(world),wake:foams()})
 }
-function updateFleet(t){
+function updateFleet(t,dt){
  for(const {i,from,to,phase,span,boat,wake} of fleet){
   const a=phase+t/span,u=(1-Math.cos(a))*.5
   const v=from.clone().lerp(to,u).normalize(),dir=tangent(v,to.clone().sub(from)).multiplyScalar(Math.sin(a)>0?1:-1)
   const m=v.clone().multiplyScalar(R[i]),normal=v.clone().multiplyScalar(i?-1:1)
   let scale=1.87-blend
-  setBoat(boat,m,normal,dir,scale)
+  setBoat(boat,m,normal,dir,scale,dt)
   foam(wake,m,normal,dir,scale)
  }
 }
@@ -187,7 +205,7 @@ function advance(dt){
   const pier=ports.some(port=>{
    if(port.i!==sea||next.distanceTo(port.n)>.085)return false
    const boat=port.p.worldToLocal(ahead.clone().multiplyScalar(R[sea]))
-   return boat.z<1.7||boat.z<5.1&&(Math.abs(boat.x-3.35)<.98||Math.abs(boat.x+3.8)<.98)
+   return boat.z<3.5||boat.z<5.1&&(Math.abs(boat.x-3.35)<.98||Math.abs(boat.x+3.8)<.98)
   })
   if(pier||height(sea,ahead)>.04||height(sea,next)>.04){
    speed=0
@@ -250,6 +268,9 @@ function positionCamera(dt){
  camera.up.copy(titleUp)
  camera.lookAt(0,0,0)
  camera.quaternion.slerp(q,k)
+ const aboard=(1-deck)*k
+ camera.rotateZ(hero.userData.motion.values[2]*.52*aboard)
+ camera.rotateX(hero.userData.motion.values[1]*.48*aboard)
 }
 function anchor(){
  if(crossing)return
@@ -299,8 +320,10 @@ window.addEventListener('keydown',e=>{
  if(paused)return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
+ if(e.code==='KeyM')soundButton.click()
  if(e.code==='KeyG')$('#help').click()
  if(!playing){if(e.code==='Enter'||e.code==='Space')enter();return}
+ if(e.code==='Digit1'){sky=false;wantZoom=yaw=pitch=0}
  if(e.code==='KeyC')cycle()
  if(e.code==='Space')anchor()
  if(e.code==='KeyH')document.body.classList.toggle('hidden')
@@ -339,27 +362,40 @@ canvas.onpointermove=e=>{
   pitch=clamp(pitch-dy*.005,-1.75,zoom>.7?1.75:1.25)
  }
 }
-let audio
-$('#sound').onclick=async()=>{
+let audio,soundscape
+const soundButton=$('#sound')
+soundButton.onclick=async()=>{
  if(!audio){
   audio=new AudioContext()
-  const buf=audio.createBuffer(1,audio.sampleRate*6,audio.sampleRate),out=buf.getChannelData(0)
-  let v=0
-  for(let i=0;i<out.length;i++){v=v*.978+(Math.random()-.5)*.118;out[i]=v}
-  const ocean=audio.createBufferSource();ocean.buffer=buf;ocean.loop=true
-  const low=audio.createBiquadFilter();low.frequency.value=440
-  const volume=audio.createGain();volume.gain.value=.3
-  ocean.connect(low).connect(volume).connect(audio.destination)
-  const lfo=audio.createOscillator(),amp=audio.createGain();lfo.frequency.value=.115;amp.gain.value=.16
-  lfo.connect(amp).connect(volume.gain);lfo.start();ocean.start()
-  for(const f of [87.3,131,174.8,220.2,261.7]){
-   const osc=audio.createOscillator(),g=audio.createGain()
-   osc.frequency.value=f;g.gain.value=.013;osc.connect(g).connect(audio.destination);osc.start()
-  }
+  soundscape=createSound(audio)
+  audio.onstatechange=()=>soundButton.setAttribute('aria-pressed',audio.state==='running')
   await audio.resume()
  }else if(audio.state==='running')await audio.suspend()
  else await audio.resume()
- $('#sound').setAttribute('aria-pressed',audio.state==='running')
+ soundButton.setAttribute('aria-pressed',audio.state==='running')
+}
+function mixSound(){
+ if(audio?.state!=='running')return
+ const right=V(1,0,0).applyQuaternion(camera.quaternion)
+ const look=V(0,0,-1).applyQuaternion(camera.quaternion)
+ let port=0,pan=0
+ for(const mooring of ports){
+  if(mooring.i!==sea)continue
+  const delta=mooring.p.position.clone().sub(p)
+  const volume=1-smooth(delta.length(),4,32)
+  if(volume>port){
+   port=volume
+   pan=right.dot(delta.normalize())
+  }
+ }
+ const passage=crossing?crossing.t:0
+ const inside=sea?1-passage:passage
+ soundscape.update({
+  near:blend*(1-smooth(zoom,.07,.87)),
+  bridge:1-smooth(zoom,0,.25),
+  speed,steer,inside:inside*blend,fold:Math.sin(passage*PI)*blend,port,pan,
+  sun:smooth(-look.dot(camera.position.clone().normalize()),.15,1)
+ })
 }
 let last=performance.now()
 function frame(time){
@@ -371,16 +407,20 @@ function frame(time){
   if(playing)for(let j=0;j<4;j++)advance(dt/4)
   else if(!started){up.copy(n);p.copy(n).multiplyScalar(100)}
   const scale=2.15-1.15*smooth(blend,.15,.9)+smooth(zoom,.55,1)*blend*.82
-  setBoat(hero,p,up,f,scale);wheel.rotation.z=-steer*1.7
+  vessel.shipPosition.value.copy(p)
+  vessel.shipHeading.value.copy(f).multiplyScalar(speed<0?-1:1)
+  vessel.vesselSpeed.value=blend*smooth(Math.abs(speed),0,5)
+  setBoat(hero,p,up,f,scale,dt);wheel.rotation.z=-steer*1.7
   if(!started||(!crossing&&speed>0))foam(bow,p,up,f,scale)
   const wakeWidth=.05+.28*smooth(zoom,.2,.9)
   history.obj.material.opacity=.16+.79*smooth(zoom,.1,.65)
   if(Math.abs((history.width??0)-wakeWidth)>.002){history.update(wakeWidth);history.width=wakeWidth}
   for(const w of bow)w.obj.visible=!started||(!crossing&&speed>0)
-  updateFleet(clock.value)
+  updateFleet(clock.value,dt)
   for(let m of mills){m.rotation.x-=dt*(.56+.24*Math.sin(clock.value*.27));m.position.y=1.09+.072*Math.sin(clock.value*.97)}
   sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
   positionCamera(dt)
+  mixSound()
   if(playing)updateHud()
   const reduce=software&&(playing||dragging)
   if(lowRes!==reduce){lowRes=reduce;resize()}

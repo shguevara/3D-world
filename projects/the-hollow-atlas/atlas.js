@@ -1,3 +1,4 @@
+import {swellGLSL,engravingGLSL} from './sea'
 import * as T from 'three'
 import { Font } from 'three/addons/loaders/FontLoader.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -69,7 +70,10 @@ export function glow(p,x,y,z,size,color=0xff8628,opacity=.8){
  let s=new T.Sprite(new T.SpriteMaterial({map:halo,color,opacity,depthWrite:false,blending:T.AdditiveBlending}))
  s.position.set(x,y,z);s.scale.setScalar(size);p.add(s);return s
 }
-const data=[],maps=[]
+const data=[],maps=[],terrain=[]
+export const vessel={
+ shipPosition:{value:V()},shipHeading:{value:V()},vesselSpeed:{value:0}
+}
 export function height(i,n){
  const [a,b]=xy(n),px=Math.floor((a+180)*8)%2880,py=Math.min(1439,Math.floor((90-b)*8))
  return data[i][4*(px+2880*py)]/255
@@ -81,6 +85,8 @@ uniform vec3 seams[4];
 varying vec3 pos;
 varying float elevation;
 varying vec2 coord;
+varying float waveHeight;
+${engravingGLSL}
 void main(){
  vec3 n=normalize(pos);
  float seam=max(max(dot(n,seams[0]),dot(n,seams[1])),max(dot(n,seams[2]),dot(n,seams[3])));
@@ -94,7 +100,9 @@ void main(){
  float nl=dot(n,light);
  float lit=.68+.39*nl+.26*(dot(N,light)-nl);
  if(side<0.)lit=1.05+.13*nl;
- float wave=sin(pos.y*29.+3.*sin(pos.x*2.+time)+pos.z*11.-time*3.);
+ vec3 base=n*(side>0.?100.:88.);
+ vec3 contours=coastalInk(base,d);
+ c+=contours;
  vec3 P=pos;
  if(length(cameraPosition)>181.){
   float gleam=pow(max(0.,dot(n,normalize(light+eye))),19.);
@@ -107,20 +115,17 @@ void main(){
   return;
  }
  float a=sin(P.x*4.+P.z*3.+time)+sin(P.z*7.+P.y*3.-time*1.6);
- float cut=sin(29.*P.z+36.*P.y+7.*P.x+a*2.5+time*3.);
- float etch=smoothstep(.81,1.,cut)*smoothstep(-.4,1.3,a);
- float hatch=smoothstep(.7,1.,wave)*smoothstep(0.,1.6,a);
  float sea=1.-smoothstep(.025,.12,elevation);
  vec3 halfV=normalize(light+eye);
  float glint=pow(max(0.,dot(n,halfV)),19.);
- float shine=glint*(.145+.08*a+.06*wave);
+ float shine=glint*(.145+.08*a+.28*waveHeight);
  float closeView=1.-smoothstep(5.,28.,d);
- c=mix(c,vec3(.036,.074,.091)+.36*c,closeView*sea*.86);
+ c=mix(c,vec3(.026,.054,.069)+.46*c+.54*contours,closeView*sea*.86);
  float scratch=sin(P.z*82.+P.y*115.+P.x*55.+sin(P.x*7.+time)*3.+a*5.+time*3.);
  float fiber=sin(P.z*176.+P.x*85.+P.y*155.+a*8.);
  c+=vec3(.31,.25,.16)*closeView*(.04*fiber+smoothstep(.86,1.,scratch)*(.11+.13*a));
  c*=lit;
- c+=sea*(vec3(.68,.87,1.)*(.23*etch+.15*hatch)*(1.-smoothstep(18.,83.,d))+max(0.,shine)*vec3(.85,.71,.56)*(.28+.72*sea));
+ c+=sea*(waveInk(base,d,waveHeight)+max(0.,shine)*vec3(.85,.71,.56)*(.28+.72*sea));
  c+=pow(rim,4.)*vec3(.42,.31,.22)*(.58+nl*.65);
  c+=vec3(1.,.45,.09)*smoothstep(.982,.991,seam)*.49;
  if(side<0.)c=mix(c,vec3(.22,.24,.26),smoothstep(30.,170.,d)*.49);
@@ -129,14 +134,17 @@ void main(){
 function surface(parent,i){
  const s=i?-1:1
  const mat=new T.ShaderMaterial({side:i?T.BackSide:T.FrontSide,
- uniforms:{time:clock,side:{value:s},seams:{value:seams},chart:{value:maps[i]}},
+ uniforms:{...vessel,terrain:{value:terrain[i]},time:clock,side:{value:s},seams:{value:seams},chart:{value:maps[i]}},
  vertexShader:`
+ ${swellGLSL}
+ uniform float side;
+ varying float waveHeight;
  attribute float h;
  varying vec3 pos;varying float elevation;varying vec2 coord;uniform float time;
  void main(){
  coord=uv;elevation=h;
- float w=sin(position.y*4.+position.x*2.1+time*2.)*.037+sin(position.z*7.-position.x*4.+time*3.)*.019;
- pos=position+normalize(position)*w*(1.-smoothstep(.0,.1,h));
+ waveHeight=swell(position,time)*(1.-smoothstep(.0,.1,h));
+ pos=position+normalize(position)*waveHeight*side;
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  }`,fragmentShader:frag})
  const tiles=[]
@@ -266,6 +274,7 @@ export async function makeAtlas(parent){
  const loader=new T.TextureLoader()
  await Promise.all([0,1].map(async i=>{
   const [map,h]=await Promise.all(['map'+i+'.jpg','h'+i+'.png'].map(p=>loader.loadAsync(window.atlasImages?.[p]||'/'+p)))
+  terrain[i]=h;h.wrapS=T.RepeatWrapping
   map.anisotropy=1;map.wrapS=T.RepeatWrapping;maps[i]=map
   const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
   ctx.canvas.width=2880;ctx.canvas.height=1440;ctx.drawImage(h.image,0,0)
