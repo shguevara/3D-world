@@ -1,3 +1,4 @@
+import {makeHours,lightWorld} from './hours'
 import {createSound} from './sound'
 import {swellGLSL,floatHull} from './sea'
 import './style.css'
@@ -28,6 +29,8 @@ rose+='<circle r="8" fill="#211a10"/><circle r="5"/><circle r="2" fill="currentC
 $('#rose').innerHTML=rose
 $('#dial svg').innerHTML='<g id="card">'+rose.replaceAll('76','57')+'<g font-size="14" fill="currentColor" text-anchor="middle"><text y="-63">N</text><text y="73">S</text><text y="5" x="-68">W</text><text y="5" x="68">E</text></g></g><path d="M-5 -52L0 -67 5 -52Z" fill="#ec7640"/>'
 
+const hours=makeHours()
+let renderHours
 const canvas=$('#world'),renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'})
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.08,2400)
 const ambient=new T.AmbientLight(0xffeed8,1.32),light=new T.DirectionalLight(0xffe2b5,2.35)
@@ -297,11 +300,13 @@ function updateHud(){
  $('#tips').style.opacity=tips>0?1:0
 }
 function enter(){
+ hours.open(false)
  if(!ready)return
  playing=true;started=true;tips=9
  document.body.classList.add('playing')
 }
 function home(){
+ hours.open(false)
  playing=false;orbitX=orbitY=0
  document.body.classList.remove('playing','hidden')
 }
@@ -318,6 +323,10 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 const keycode=e=>({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code]||e.code
 window.addEventListener('keydown',e=>{
  if(paused)return
+ if(e.code==='KeyT'&&!e.repeat){hours.open($('#hours').hidden);return}
+ if(e.code==='Escape'&&!$('#hours').hidden){hours.open(false);return}
+ if(e.target.id==='hourSlider'&&e.code.startsWith('Arrow'))return
+ if(e.target.closest('#hours')&&['Enter','Space'].includes(e.code))return
  if(e.code==='Space')e.preventDefault()
  if(e.repeat)return
  if(e.code==='KeyM')soundButton.click()
@@ -326,7 +335,7 @@ window.addEventListener('keydown',e=>{
  if(e.code==='Digit1'){sky=false;wantZoom=yaw=pitch=0}
  if(e.code==='KeyC')cycle()
  if(e.code==='Space')anchor()
- if(e.code==='KeyH')document.body.classList.toggle('hidden')
+ if(e.code==='KeyH'){hours.open(false);document.body.classList.toggle('hidden')}
  if(e.code==='Escape')home()
  keys[keycode(e)]=true
 })
@@ -420,6 +429,8 @@ function frame(time){
   for(let m of mills){m.rotation.x-=dt*(.56+.24*Math.sin(clock.value*.27));m.position.y=1.09+.072*Math.sin(clock.value*.97)}
   sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
   positionCamera(dt)
+  hours.advance(dt,playing?sea:0)
+  renderHours(hours.hours,n,sea,crossing,blend,zoom)
   mixSound()
   if(playing)updateHud()
   const reduce=software&&(playing||dragging)
@@ -444,6 +455,7 @@ async function init(){
   ball(world,hot,...t.toArray(),.219)
   glow(world,...t.toArray(),3.7)
  }
+ renderHours=lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,blue,motes,ports,software,ships:[hero,...fleet.map(s=>s.boat)]})
  frame(performance.now())
  document.body.classList.add('ready')
  ready=true;$('#play').disabled=false

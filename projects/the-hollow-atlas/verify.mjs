@@ -64,7 +64,7 @@ await page.route('**/main.js*',async route=>{
  }`
  await route.fulfill({response:res,body})
 })
-await page.goto('http://localhost:3000/')
+await page.goto(process.env.ATLAS_URL||'http://localhost:3000/')
 await page.waitForSelector('.ready #play',{timeout:30000})
 await page.click('#sound')
 await page.waitForSelector('#sound[aria-pressed=true]')

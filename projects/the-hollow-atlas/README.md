@@ -2,6 +2,12 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 1.2 · The Hours of Brass
+
+Pulsá **T** o tocá el reloj de latón para ajustar la hora del mundo en el que estás. **Hold light** mantiene la hora mientras navegás. **Resume cycle** vuelve a poner en marcha ese reloj. Cada día dura seis minutos de simulación en la mansión y tres minutos y cuarenta y dos segundos en el interior.
+
+Probá las 05:45 para ver la niebla, las 18:00 para las sombras del atardecer y las 21:15 para ver relámpagos lejanos tras los cristales. La opción de movimiento reducido del dispositivo desactiva los relámpagos. De noche, buscá el barrido de los faros y los puntos de luz que deja pasar el papel. En el mar interior, mirá hacia arriba para ver el cambio de color del sol.
+
 ## 1.1 · The Living Ink
 
 Pulsá **M** para activar el sonido. Al tomar el mando, pulsá **1** para subir al puente. Probá girar a babor y soltar el timón, o acercarte al molino con auriculares. El motor responde a la velocidad y la acústica cambia al cruzar los pliegues. Todo el audio se sintetiza en el navegador.
@@ -33,6 +39,7 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Mirar alrededor | Arrastrar |
 | Acercar o alejar | Rueda del ratón o gesto de pinza |
 | Ocultar los instrumentos | H |
+| Ajustar la hora | T |
 | Abrir la guía | G |
 
 En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido.
@@ -42,12 +49,14 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run build` prepara la versión web en `dist/` para servir desde la raíz del sitio.
 - `npm run portable` genera `The Hollow Atlas.html` con los recursos integrados para jugar sin conexión.
 - `npm test` ejecuta una travesía con Playwright. Dejá `npm run dev` activo en otra terminal. La prueba usa Chromium en `/usr/bin/chromium` y guarda capturas en `/tmp`.
+- `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
 
 ## Archivos principales
 
 - `main.js` controla la navegación, las cámaras y la estela.
 - `sea.js` define el oleaje, el movimiento del casco y los trazos animados. El canal verde de los mapas de altura guarda la distancia a la costa.
+- `hours.js` controla los ciclos de luz, los haces de los faros, las sombras y los bancos de niebla.
 - `sound.js` sintetiza y mezcla el ambiente, los mecanismos y las resonancias con Web Audio.
 - `atlas.js` dibuja las superficies, las letras en relieve y los pasos entre mapas.
 - `miniatures.js` construye los barcos, el timón, los puertos y los molinos.

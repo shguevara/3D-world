@@ -3,7 +3,7 @@ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['-
 const page=await browser.newPage({viewport:{width:1280,height:800}})
 page.on('console',m=>console.log(m.text().slice(0,1200)))
 page.on('pageerror',m=>console.log(m))
-await page.goto('http://localhost:3000/')
+await page.goto(process.env.ATLAS_URL||'http://localhost:3000/')
 await page.waitForSelector('.ready #play',{timeout:30000})
 async function snap(name,ms=1400){
  await page.waitForTimeout(ms)

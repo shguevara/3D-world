@@ -1,3 +1,4 @@
+import {illumination,brassGLSL} from './hours'
 import {swellGLSL,engravingGLSL} from './sea'
 import * as T from 'three'
 import { Font } from 'three/addons/loaders/FontLoader.js'
@@ -87,19 +88,20 @@ varying float elevation;
 varying vec2 coord;
 varying float waveHeight;
 ${engravingGLSL}
+${brassGLSL}
 void main(){
  vec3 n=normalize(pos);
  float seam=max(max(dot(n,seams[0]),dot(n,seams[1])),max(dot(n,seams[2]),dot(n,seams[3])));
  if(seam>cos(.144)) discard;
  vec3 eye=normalize(cameraPosition-pos);
  float d=length(cameraPosition-pos);
- vec3 light=normalize(vec3(-.67,.8,.75));
+ vec3 light=keyDirection;
  vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
  float rim=1.-abs(dot(n,eye));
  vec3 c=texture2D(chart,coord).rgb;
  float nl=dot(n,light);
  float lit=.68+.39*nl+.26*(dot(N,light)-nl);
- if(side<0.)lit=1.05+.13*nl;
+ if(side<0.)lit=.98+.13*dot(N,-n);
  vec3 base=n*(side>0.?100.:88.);
  vec3 contours=coastalInk(base,d);
  c+=contours;
@@ -109,8 +111,7 @@ void main(){
   c*=lit;
   c+=vec3(.126,.111,.081)*gleam*(1.-smoothstep(.0,.12,elevation));
   c+=pow(rim,4.)*vec3(.42,.31,.22)*(.58+nl*.65);
-  c+=vec3(1.,.45,.09)*smoothstep(.982,.991,seam)*.49;
-  if(side<0.)c=mix(c,vec3(.22,.24,.26),smoothstep(30.,170.,d)*.49);
+  c=patina(c,n,eye,d,1.-smoothstep(.025,.12,elevation),seam,sin(P.x+time));
   gl_FragColor=vec4(c,1.);
   return;
  }
@@ -127,15 +128,16 @@ void main(){
  c*=lit;
  c+=sea*(waveInk(base,d,waveHeight)+max(0.,shine)*vec3(.85,.71,.56)*(.28+.72*sea));
  c+=pow(rim,4.)*vec3(.42,.31,.22)*(.58+nl*.65);
- c+=vec3(1.,.45,.09)*smoothstep(.982,.991,seam)*.49;
- if(side<0.)c=mix(c,vec3(.22,.24,.26),smoothstep(30.,170.,d)*.49);
+ c=patina(c,n,eye,d,sea,seam,.5*a);
  gl_FragColor=vec4(c,1.);
 }`
 function surface(parent,i){
  const s=i?-1:1
  const mat=new T.ShaderMaterial({side:i?T.BackSide:T.FrontSide,
- uniforms:{...vessel,terrain:{value:terrain[i]},time:clock,side:{value:s},seams:{value:seams},chart:{value:maps[i]}},
+ lights:true,
+ uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),...illumination,...vessel,terrain:{value:terrain[i]},time:clock,side:{value:s},seams:{value:seams},chart:{value:maps[i]}},
  vertexShader:`
+ #include <shadowmap_pars_vertex>
  ${swellGLSL}
  uniform float side;
  varying float waveHeight;
@@ -145,6 +147,9 @@ function surface(parent,i){
  coord=uv;elevation=h;
  waveHeight=swell(position,time)*(1.-smoothstep(.0,.1,h));
  pos=position+normalize(position)*waveHeight*side;
+ #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+ vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(pos,1.);
+ #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  }`,fragmentShader:frag})
  const tiles=[]
