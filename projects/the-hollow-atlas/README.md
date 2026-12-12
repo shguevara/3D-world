@@ -2,6 +2,10 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 2.0.2 · El sol interior
+
+La luz del mar interior nace en el centro del globo. Los pliegues proyectan sombras locales, independientes del rumbo y del zoom.
+
 ## 2.0.1 · The Walking Atlas
 
 Las pasarelas de VELORIA, ORISON y ERIDAN ahora suben antes de llegar a las letras. Las curvas unen los tablones por ambos bordes y la baranda continúa entre tramos.
@@ -79,6 +83,7 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run build` prepara la versión web en `dist/` para servir desde la raíz del sitio.
 - `npm run portable` genera `The Hollow Atlas.html` con los recursos integrados para jugar sin conexión.
 - `npm test` ejecuta una travesía con Playwright. Dejá `npm run dev` activo en otra terminal. La prueba usa Chromium en `/usr/bin/chromium` y guarda capturas en `/tmp`.
+- `npm run test:shadows` mide las sombras sobre la rosa interior con distintas posiciones, alturas de cámara y horas, con y sin un obstáculo local.
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.

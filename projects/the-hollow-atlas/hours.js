@@ -126,7 +126,19 @@ export function lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,
  const U=illumination
  const rays=gild(sun),dome=atmosphere(scene,clock),beams=ports.map(lantern)
  const baseLight=new T.PointLight(0xffb247,0,7,1.65)
- scene.add(baseLight,light.target)
+ // The hollow chart surrounds the sun. Cast outward from the actual
+ // centre so the opposite hemisphere can never occlude a local ray.
+ const core=new T.PointLight(0xffefcb,0,0,0)
+ core.position.copy(sun.position)
+ core.castShadow=true
+ core.shadow.mapSize.setScalar(software?384:768)
+ core.shadow.camera.near=32
+ core.shadow.camera.far=93
+ core.shadow.camera.updateProjectionMatrix()
+ core.shadow.bias=-.00065
+ core.shadow.normalBias=.036
+ core.shadow.radius=1.1
+ scene.add(baseLight,light.target,core)
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFShadowMap
  light.castShadow=true
@@ -146,7 +158,7 @@ export function lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,
  })
  const fog=scene.fog=new T.FogExp2(0x988164,0)
  const hall=el('stage')
- const windowVector=vector(),innerVector=vector()
+ const windowVector=vector()
  const gold=new T.Color(0xffb960),white=new T.Color(0xffefcb),moon=new T.Color(0x90b8ff)
  const dim=new T.Color(0x79a0de),warm=new T.Color(0xffecd4)
  return function renderHours(hours,focus,side,crossing,blend,zoom){
@@ -167,13 +179,7 @@ export function lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,
   const flash=reduced.matches?0:storm*(1-inside)*(.5+.5*Math.sin(t*.69+Math.sin(t*.41)))**14*.54
   const haze=mix(.12+.56*fogBand+.43*storm+.05*Math.sin(t*.19),.11+.2*(1-insideDay),inside)
   windowVector.set(.91*Math.cos(angle),.15+.77*Math.sin(angle),.66+.27*Math.sin(angle)).normalize()
-  // The hollow map is lit from the centre. Its gilded armature turns independently.
-  innerVector.copy(focus).negate()
-  const tangent=vector().set(Math.sin(innerAngle),.47,Math.cos(innerAngle)).projectOnPlane(focus)
-  innerVector.addScaledVector(tangent,.42).normalize()
-  const dir=U.keyDirection.value.copy(windowVector).lerp(innerVector,inside)
-  if(dir.lengthSq()<.02)dir.copy(innerVector)
-  dir.normalize()
+  const dir=U.keyDirection.value.copy(windowVector)
   U.daylight.value=day;U.dusk.value=dusk;U.innerDay.value=insideDay
   U.mist.value=haze;U.lowView.value=close*(1-inside);U.flash.value=flash
   U.skyUp.value.copy(focus)
@@ -192,15 +198,20 @@ export function lightWorld({renderer,scene,world,clock,camera,sun,light,ambient,
   ambient.color.copy(dim).lerp(warm,bright)
   ambient.intensity=.53+.81*strength+.96*flash
   light.color.copy(moon).lerp(white,bright).lerp(gold,amber*.84)
-  light.intensity=.59+1.92*bright+flash*3
+  const keyPower=.59+1.92*bright+flash*3
+  light.intensity=keyPower*(1-inside)
+  core.color.copy(light.color)
+  core.intensity=keyPower*inside
+  // Keep the two samplers bound across crossings. Render only the active map.
+  core.shadow.autoUpdate=inside>0||!core.shadow.map
+  light.shadow.autoUpdate=inside<1
   blue.intensity=.38+.56*bright
-  blue.position.copy(dir).multiplyScalar(-1)
+  blue.position.copy(dir).multiplyScalar(-1).lerp(vector().set(.32,.84,-.42),inside)
   motes.material.opacity=.23+.36*bright
   const shadow=light.shadow.camera
   const extent=mix(117,34,close)
   shadow.left=shadow.bottom=-extent;shadow.right=shadow.top=extent
-  // Keep the opposite shell out of the inner sun's shadow frustum.
-  shadow.near=mix(1,140,inside);shadow.far=370
+  shadow.near=1;shadow.far=370
   shadow.updateProjectionMatrix()
   light.target.position.copy(focus).multiplyScalar(close*mix(100,88,inside))
   light.position.copy(light.target.position).addScaledVector(dir,222)
@@ -235,6 +246,15 @@ uniform vec3 lampPosition[5],lampAxis[5],shipLights[7];
 #include <common>
 #include <shadowmap_pars_fragment>
 float shadowFactor(){
+ if(side<0.){
+  #if defined(USE_SHADOWMAP) && NUM_POINT_LIGHT_SHADOWS > 0
+   PointLightShadow core=pointLightShadows[0];
+   return getPointShadow(pointShadowMap[0],core.shadowMapSize,core.shadowIntensity,
+     core.shadowBias,core.shadowRadius,vPointShadowCoord[0],core.shadowCameraNear,core.shadowCameraFar);
+  #else
+   return 1.;
+  #endif
+ }
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
   DirectionalLightShadow s=directionalLightShadows[0];
   vec4 sc=vDirectionalShadowCoord[0];
@@ -272,8 +292,8 @@ vec3 patina(vec3 c,vec3 n,vec3 eye,float d,float sea,float seam,float wave){
  float lit=smoothstep(-.44,.45,facing);
  float night=1.-day*(.36+.64*lit);
  float copper=dusk*(1.-hollow);
- float highlight=pow(max(0.,dot(n*side,normalize(keyDirection+eye))),28.);
- float shade=mix(1.,shadowFactor(),smoothstep(.08,.36,side*dot(n,keyDirection)));
+ float highlight=pow(max(0.,dot(n*side,normalize((side<0.?-n:keyDirection)+eye))),28.)*mix(1.,.18,hollow);
+ float shade=mix(1.,shadowFactor(),smoothstep(.08,.36,facing));
  vec3 moon=c*vec3(.28,.42,.65)+vec3(.009,.02,.046);
  vec3 antique=c*mix(vec3(.99,1.,1.),vec3(1.17,.78,.57),copper);
  // Broad panes of light and shadows from the leadwork in the hall.

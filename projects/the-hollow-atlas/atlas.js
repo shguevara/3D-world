@@ -98,7 +98,7 @@ void main(){
  if(seam>cos(.144)) discard;
  vec3 eye=normalize(cameraPosition-pos);
  float d=length(cameraPosition-pos);
- vec3 light=keyDirection;
+ vec3 light=side<0.?-n:keyDirection;
  vec3 N=normalize(cross(dFdx(pos),dFdy(pos)));
  float rim=1.-abs(dot(n,eye));
  vec3 c=texture2D(chart,coord).rgb;
@@ -121,7 +121,7 @@ void main(){
  float a=sin(P.x*4.+P.z*3.+time)+sin(P.z*7.+P.y*3.-time*1.6);
  float sea=1.-smoothstep(.025,.12,elevation);
  vec3 halfV=normalize(light+eye);
- float glint=pow(max(0.,dot(n,halfV)),19.);
+ float glint=pow(max(0.,dot(n*side,halfV)),19.)*(side<0.?.06:1.);
  float shine=glint*(.145+.08*a+.28*waveHeight);
  float closeView=1.-smoothstep(5.,28.,d);
  c=mix(c,vec3(.026,.054,.069)+.46*c+.54*contours,closeView*sea*.86);
@@ -160,6 +160,9 @@ function surface(parent,i){
  pos=position+normalize(position)*waveHeight*side;
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
  vDirectionalShadowCoord[0]=directionalShadowMatrix[0]*vec4(pos,1.);
+ #endif
+ #if defined(USE_SHADOWMAP) && NUM_POINT_LIGHT_SHADOWS > 0
+ vPointShadowCoord[0]=pointShadowMatrix[0]*vec4(pos,1.);
  #endif
  gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
  }`,fragmentShader:frag})
