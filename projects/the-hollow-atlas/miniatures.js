@@ -110,33 +110,6 @@ export function fixture(scene){
  return p
 }
 
-// The bridge is attached to the liner, so its compass and wheel heave with the deck.
-export function bridge(boat){
- const g=group(boat)
- const {helm,bridge}=boat.userData.hull
- g.position.set(0,bridge-1.08,helm+.92)
- box(g,planks,0,1.04,-.92,1.12,.08,.66)
- for(let k=-7;k<=7;k++)box(g,dark,k*.072,1.082,-.92,.004,.002,.66)
- for(let s of [-1,1]){
-  for(let j=0;j<4;j++)rod(g,brass,s*.54,1.25,-.65-j*.19,.012,.014,.36)
-  for(let h of [1.24,1.41])line(g,brass,V(s*.54,h,-1.23),V(s*.54,h,-.62),.016)
-  rod(g,brass,s*.48,1.23,-1.17,.018,.026,.36)
-  ball(g,hot,s*.48,1.43,-1.17,.041);glow(g,s*.48,1.43,-1.17,.39)
- }
- rod(g,dark,0,1.2,-1.16,.052,.082,.28)
- batch(g)
- const wheel=group(g);wheel.position.set(0,1.28,-1.085);wheel.scale.setScalar(.8);wheel.rotation.x=-.16
- for(let [r,w,m] of [[.167,.017,planks],[.153,.005,brass],[.176,.006,brass]])mesh(wheel,new T.TorusGeometry(r,w,10,56),m)
- for(let k=0;k<10;k++){
-  const t=k*PI*.2,dir=V(Math.sin(t),Math.cos(t),0)
-  line(wheel,brass,V(),dir.clone().multiplyScalar(.169),.008)
-  line(wheel,planks,dir.clone().multiplyScalar(.17),dir.clone().multiplyScalar(.206),.01)
-  ball(wheel,brass,...dir.multiplyScalar(.21).toArray(),.013)
- }
- ball(wheel,brass,0,0,0,.041)
- batch(wheel)
- return wheel
-}
 
 // A small derrick on each quay. The boom swings toward a liner during
 // its stop and the tackle lifts a parcel clear before slewing inboard.

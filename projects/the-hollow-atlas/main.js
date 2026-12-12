@@ -11,7 +11,8 @@ import * as T from 'three'
 import charts from "./world.json"
 import {vessel,visibility,V,D,PI,Y,globe,xy,east,tangent,basis,group,mesh,ball,glow,flat,hot,makeAtlas,clock,seams,roll,lip,height,R,canvasTex} from './atlas'
 import {ship} from './shipyard'
-import {bridge,waterfront,fixture,port,ports,mills} from './miniatures'
+import {bridge} from './wheelhouse'
+import {waterfront,fixture,port,ports,mills} from './miniatures'
 
 const $=s=>document.querySelector(s)
 const clamp=T.MathUtils.clamp,mix=T.MathUtils.lerp,smooth=(v,a,b)=>T.MathUtils.smoothstep(v,a,b)
@@ -76,8 +77,9 @@ let hero,wheel,captain,nearby,history,quays,encounters
 let exchange=0,hornTime=-10
 let n=start.clone(),f=tangent(n,seams[0]),p=V(),up=V()
 let sea=0,speed=0,lastSpeed=6,crossing=null,playing=false,blend=0,started=false,ready=false
+const helmZoom=.06
 let zoom=.19,wantZoom=.19,yaw=0,pitch=0,orbitX=0,orbitY=0,free=0,steer=0
-let dragging=false,paused=false,tips=0,sky=false
+let grip=null,dragging=false,paused=false,tips=0,sky=false
 const keys={},fleet=[]
 function setBoat(boat,point,normal,forward,scale,dt,velocity){
  const {paddle,panes}=boat.userData
@@ -197,8 +199,8 @@ function foam(wakes,p,normal,forward,s,hull){
 function makeFleet(){
  for(const [id,spec] of manifest.entries()){
   const boat=ship(world,spec),v=castOff(ports,id)
-  const helm=bridge(boat);helm.visible=false
-  fleet.push({...v,boat,wheel:helm,wake:foams(),track:new Wake(12000,0xffdfab,.75)})
+  const helm=bridge(boat,spec)
+  fleet.push({...v,boat,helm,wheel:helm.wheel,wake:foams(),track:new Wake(12000,0xffdfab,.75)})
  }
  for(const v of fleet){
   v.boat.userData.body=dynamics(v)
@@ -212,7 +214,7 @@ function takeCommand(v){
   remember(v,v.course);remember(v,v.pose);v.course=null
  }
  captain=v;hero=v.boat;wheel=v.wheel;history=v.track
- history.split=true;v.reply=0;wheel.visible=true
+ history.split=true;v.reply=0;grip=null
  $('#liner').textContent='S.S. '+v.spec.name
  $('#liner').style.setProperty('--pennant','#'+v.spec.signal.toString(16).padStart(6,'0'))
  v.wait=0;v.delay=0
@@ -240,7 +242,7 @@ function embark(v){
  logbook.cut()
  captain.pose={i:sea,n:n.clone(),p:p.clone(),f:f.clone(),up:up.clone(),fold:false}
  captain.delay=8;captain.velocity=0;captain.body.drift.setScalar(0);captain.body.spin=0
- captain.wheel.rotation.z=0;captain.wheel.visible=false
+ captain.wheel.rotation.z=0
  takeCommand(v)
  sea=v.pose.i;n=v.pose.n.clone();f=v.pose.f.clone();up=v.pose.up.clone();p=v.pose.p.clone()
  speed=v.velocity;lastSpeed=v.spec.pace
@@ -358,12 +360,13 @@ function updateFleet(t,dt){
 }
 function turn(a){f.applyAxisAngle(up,-a).normalize()}
 function advance(dt){
+ if(grip&&!atHelm())grip=null
  const held=k=>keys[k]?1:0
- const gas=held('KeyW')-held('KeyS')
+ const gas=grip?.kind==='engine'?grip.value:held('KeyW')-held('KeyS')
  const hit=captain.body,hull=captain.spec.hull
  if(hit.shock>.002)speed*=Math.exp(-hull.drag*hit.shock*dt)
  if(gas)speed=clamp(speed+gas*dt*7/Math.sqrt(hull.mass)*(1-hit.shock)**2,-4,12)
- steer=mix(steer,held('KeyD')-held('KeyA'),1-Math.exp(-8*dt))
+ steer=mix(steer,grip?.kind==='wheel'?grip.value:held('KeyD')-held('KeyA'),1-Math.exp(-8*dt))
  if(crossing){
   const c=crossing
   // The current carries the boat around the lip. Steering along the
@@ -449,8 +452,6 @@ function positionCamera(dt){
  const titleUp=Y.clone().applyAxisAngle(g,.20)
  const k=smooth(blend,0,1)
  const cx=portrait?0:.168,cy=portrait?-.217:-.007
- camera.fov=mix(44,64,k)
- camera.setViewOffset(W,H,-W*cx*(1-k),-H*cy*(1-k),W,H)
  stand.visible=blend<.13
  stand.children.slice(1).forEach(base=>base.visible=!portrait)
  stand.quaternion.setFromUnitVectors(V(0,0,1),g)
@@ -460,7 +461,11 @@ function positionCamera(dt){
  }
  free-=dt
  const pull=crossing?smooth(Math.min(crossing.t,1-crossing.t),0,.22):0
- const z=mix(zoom,.128,pull)
+ // Cut across the stacks and cabin roof so no zoom setting can park inside one.
+ const range=mix(zoom,.128,pull),inside=range<helmZoom
+ const z=inside?0:Math.max(.112,range)
+ camera.fov=mix(44,inside?64+clamp((1.18-aspect)*46,0,48):64,k)
+ camera.setViewOffset(W,H,-W*cx*(1-k),-H*cy*(1-k),W,H)
  let dir=f.clone().applyAxisAngle(up,-yaw*(1-smooth(z,.69,.94)))
  const right=V().crossVectors(dir,up).normalize()
  const highView=smooth(z,.69,.94)
@@ -469,9 +474,11 @@ function positionCamera(dt){
  const high=sea?Math.min(76,1.1+z*10+Math.pow(z,2.4)*65):1.1+z*10+Math.pow(z,3.3)*136
  const eye=p.clone().addScaledVector(up,high).addScaledVector(dir,-behind*(1-z))
 
- const deck=smooth(z,0,.08)
- eye.lerp(hero.localToWorld(V(0,captain.spec.hull.bridge+.544,captain.spec.hull.helm+.301)),1-deck)
- if(sea)elevation-=.19*(1-smooth(z,.22,.52))*(1-pull)
+ if(inside){
+  elevation+=.105
+  eye.copy(hero.localToWorld(captain.helm.eye.clone()))
+ }
+ if(sea)elevation-=(inside?.046:.19)*(1-smooth(z,.22,.52))*(1-pull)
  if(sky)elevation=-1.32
  const look=dir.clone().multiplyScalar(Math.cos(elevation)).addScaledVector(up,-Math.sin(elevation))
  const aim=V().crossVectors(right,look)
@@ -487,7 +494,7 @@ function positionCamera(dt){
  camera.up.copy(titleUp)
  camera.lookAt(0,0,0)
  camera.quaternion.slerp(q,k)
- const aboard=(1-deck)*k
+ const aboard=inside?k:0
  camera.rotateZ(hero.userData.motion.values[2]*.52*aboard)
  camera.rotateX(hero.userData.motion.values[1]*.48*aboard)
 }
@@ -548,13 +555,20 @@ function cycle(){
  wantZoom=wantZoom<.07?.23:wantZoom<.45?.62:wantZoom<.85?1:0
  yaw=pitch=0
 }
+function heading(normal,dir,side=sea){
+ return Math.atan2(dir.dot(east(normal))*(side?-1:1),dir.dot(tangent(normal,Y)))
+}
+function atHelm(){
+ return playing&&!walking&&!inspecting&&!crossing&&blend>.97&&zoom<helmZoom&&!sky
+}
 function updateHud(){
+ document.body.classList.toggle('at-helm',atHelm())
  const port=landing()
  $('#ashore').hidden=!walking&&!port
  $('#ashore').textContent=walking?'Return to '+captain.spec.name+' · E':'Go ashore · E'
  const showCompass=(n,f)=>{
- const [a,b]=xy(n),north=tangent(n,Y)
- const h=(Math.round(Math.atan2(f.dot(east(n))*(sea?-1:1),f.dot(north))/D)+360)%360
+ const [a,b]=xy(n)
+ const h=(Math.round(heading(n,f)/D)+360)%360
  $('#card').setAttribute('transform','rotate('+(-h)+')')
  $('#bearing strong').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]+' '+String(h).padStart(3,'0')+'°'
  $('#coords').textContent=Math.abs(b).toFixed(1)+'° '+(b>0?'N':'S')+'   '+Math.abs(a).toFixed(1)+'° '+(a>0?'E':'W')
@@ -634,7 +648,7 @@ window.addEventListener('keydown',e=>{
  keys[keycode(e)]=true
 })
 window.addEventListener('keyup',e=>keys[keycode(e)]=false)
-window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false})
+window.addEventListener('blur',()=>{grip=null;for(const k in keys)keys[k]=false})
 for(let btn of document.querySelectorAll('[data-key]')){
  btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);keys[btn.dataset.key]=true;btn.classList.add('down')}
  btn.onlostpointercapture=()=>{keys[btn.dataset.key]=false;btn.classList.remove('down')}
@@ -642,6 +656,30 @@ for(let btn of document.querySelectorAll('[data-key]')){
 canvas.onwheel=e=>{
  sky=false
  zoomBy(e.deltaY*.00083)
+}
+// Resolve input on the moving, tilted instrument planes in ship coordinates.
+const raycaster=new T.Raycaster(),facePlane=new T.Plane(V(0,0,1),0)
+function localHit(obj){
+ const ray=raycaster.ray.clone().applyMatrix4(obj.matrixWorld.clone().invert())
+ return ray.direction.z<0?ray.intersectPlane(facePlane,V()):null
+}
+function station(e){
+ if(!atHelm()||paused)return
+ raycaster.setFromCamera({x:2*e.x/W-1,y:1-2*e.y/H},camera)
+ const {clock,lever,log}=captain.helm
+ const on=(obj,r)=>localHit(obj)?.length()<=r
+ if(on(wheel,.19))return 'wheel'
+ if(on(log,.083)||on(lever,.112))return 'engine'
+ if(on(clock,.054))return 'time'
+}
+function handleDrag(e){
+ if(grip.kind==='engine'){
+  grip.value=clamp((grip.y-e.y)/Math.min(H*.14,98),-1,1)
+ }else{
+  const a=Math.atan2(e.y-grip.cy,e.x-grip.cx),delta=a-grip.angle
+  grip.value=clamp(grip.value+Math.atan2(Math.sin(delta),Math.cos(delta))/1.7,-1,1)
+  grip.angle=a
+ }
 }
 let pressed=null
 function pickVessel(e){
@@ -665,15 +703,30 @@ canvas.onpointerup=e=>{
 const touches=new Map()
 const distance=()=>{let [a,b]=[...touches.values()];return Math.hypot(a.x-b.x,a.y-b.y)}
 canvas.onpointerdown=e=>{
+ const kind=touches.size?null:station(e)
+ if(kind==='time'){e.stopPropagation();document.body.classList.remove('hidden');hours.open($('#hours').hidden);return}
+ grip=null
+ if(kind){
+  const hub=wheel.getWorldPosition(V()).project(camera)
+  const cx=(hub.x+1)*W/2,cy=(1-hub.y)*H/2
+  grip={kind,id:e.pointerId,value:kind==='wheel'?steer:0,cx,cy,angle:Math.atan2(e.y-cy,e.x-cx),y:e.y}
+ }
  pressed=touches.size?null:{x:e.x,y:e.y,v:pickVessel(e)}
  canvas.setPointerCapture(e.pointerId);dragging=true
  touches.set(e.pointerId,e)
 }
-canvas.onlostpointercapture=e=>{touches.delete(e.pointerId);dragging=touches.size>0;free=zoom>.71?4:1.5}
+canvas.onlostpointercapture=e=>{
+ if(grip?.id===e.pointerId)grip=null
+ touches.delete(e.pointerId);dragging=touches.size>0;free=zoom>.71?4:1.5}
 canvas.onpointermove=e=>{
  const prev=touches.get(e.pointerId)
  if(!prev){
-  const v=pickVessel(e)
+  const v=pickVessel(e),kind=station(e)
+  if(kind){
+   canvas.style.cursor=kind==='wheel'?'grab':kind==='engine'?'ns-resize':'pointer'
+   canvas.title={wheel:'Drag to turn',engine:'Drag up or down for speed',time:'Set local time'}[kind]
+   return
+  }
   canvas.style.cursor=v?'pointer':''
   canvas.title=v?'Board S.S. '+v.spec.name:''
   return
@@ -682,7 +735,8 @@ canvas.onpointermove=e=>{
  const diff=touches.size===2?distance():0
  touches.set(e.pointerId,e)
  let dx=e.x-prev.x,dy=e.y-prev.y
- if(!playing){
+ if(grip?.id===e.pointerId)handleDrag(e)
+ else if(!playing){
   orbitX-=dx*.19;orbitY=clamp(orbitY+dy*.19,-85,85)
  }else if(diff>0&&!walking)zoomBy((diff-distance())*.003)
  else if(inspecting){
@@ -748,7 +802,7 @@ function frame(time){
   vessel.shipPosition.value.copy(p)
   vessel.shipHeading.value.copy(f).multiplyScalar(speed<0?-1:1)
   vessel.vesselSpeed.value=blend*smooth(Math.abs(speed),0,5)
-  setBoat(hero,p,up,f,scale,dt,speed);wheel.rotation.z=-steer*1.7
+  setBoat(hero,p,up,f,scale,dt,speed)
   if(!started||(!crossing&&speed>0))foam(bow,p,up,f,scale,captain.spec.hull)
   const wakeWidth=.05+.28*smooth(zoom,.2,.9)
   history.obj.material.opacity=.16+.79*smooth(zoom,.1,.65)
@@ -763,8 +817,18 @@ function frame(time){
   for(let m of mills){m.rotation.x-=dt*(.56+.24*Math.sin(clock.value*.27));m.position.y=1.09+.072*Math.sin(clock.value*.97)}
   sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
   positionCamera(dt)
-  for(const v of fleet)v.boat.userData.detail.visible=camera.position.distanceToSquared(v.boat.position)<35*35
   hours.advance(dt,playing?sea:0)
+  for(const v of fleet){
+   const r2=camera.position.distanceToSquared(v.boat.position)
+   v.boat.userData.detail.visible=r2<35*35
+   v.helm.detail.visible=r2<13*13
+   if(v.helm.detail.visible){
+    const own=v===captain
+    const course=own?heading(n,f):heading(v.pose.n,v.pose.f,v.pose.i)
+    v.helm.update(course,own?speed:v.velocity,hours.hours[own?sea:v.pose.i],own?steer:0,own&&atHelm()?W/H:1)
+   }
+  }
+  if(!atHelm())grip=null
   renderHours(hours.hours,walking?.n??n,sea,crossing,blend,walking||inspecting?0:zoom)
   mixSound()
   if(playing)updateHud()

@@ -2,9 +2,18 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 2.2 · The Captain’s Cabin
+
+Subí al puente con **1** o acercate al máximo. Si querés navegar guiándote por los instrumentos de a bordo, ocultá la interfaz con **H**. Los faroles, el color del esmalte, el monograma y los radios del timón cambian según el barco. Probá el puente abierto del Petrel al amanecer y el del Ondine en el mar interior.
+
+- Agarrá el borde del timón con el mouse o el dedo y giralo. Al soltarlo, la rueda vuelve al centro y el barco sigue con el nuevo rumbo.
+- Arrastrá hacia arriba o abajo la palanca de babor o el indicador de nudos de estribor. La velocidad se mantiene al soltar. La escala roja indica marcha atrás.
+- Leé el rumbo en la marca roja sobre la rosa de la brújula. El reloj de la derecha sigue la hora de cada mar. Tocá su esfera para ajustar la luz.
+- Arrastrá sobre el horizonte para mirar alrededor. En pantallas angostas los instrumentos principales se acercan al centro. Para ver el reloj, mirá a estribor o pulsá **T**.
+
 ## 2.1 · The Shipwright
 
-Pulsá **V** o tocá el nombre de tu barco para verlo de cerca mientras navegás. Arrastrá para recorrerlo con la cámara y usá la rueda o el gesto de pinza para acercarte. **H** oculta los instrumentos. Volvé con **V** o pasá directo al timón con **1**.
+Pulsá **V** o tocá el nombre de tu barco para verlo de cerca mientras navegás. Arrastrá para recorrerlo con la cámara y usá la rueda o el gesto de pinza para acercarte. **H** oculta la interfaz. Volvé con **V** o pasá directo al timón con **1**.
 
 Cada barco tiene un casco propio. La eslora, la manga y la masa influyen en la maniobra, el balanceo y los choques. Buscá las juntas de las cubiertas de teca, los remaches del casco, los botes salvavidas y los ojos de buey con aros de bronce.
 
@@ -80,6 +89,7 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Embarcar en un barco cercano | B |
 | Hacer sonar el silbato | F |
 | Ir al timón | 1 |
+| Gobernar desde el puente | Girar la rueda y arrastrar la palanca o el indicador de nudos |
 | Ver el barco de cerca o volver | V o tocar su nombre |
 | Desembarcar o regresar al barco | E |
 | Abrir o cerrar el diario | J |
@@ -89,7 +99,7 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Cambiar de cámara | C |
 | Mirar alrededor | Arrastrar |
 | Acercar o alejar | Rueda del ratón o gesto de pinza |
-| Ocultar los instrumentos | H |
+| Ocultar la interfaz | H |
 | Ajustar la hora | T |
 | Abrir la guía | G |
 
@@ -104,6 +114,7 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
 - `npm run test:shipyard` comprueba el encuadre de los siete barcos, la rotación de las paletas y el cambio de cámara. Guarda capturas de las cubiertas, el timón y la vista móvil.
+- `npm run test:cabin` comprueba la brújula, la velocidad, el reloj y la interacción con los mandos. Guarda vistas del puente de cada barco, del mar interior y de la pantalla vertical.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
 - `npm run test:shore` comprueba la separación entre las letras y la pasarela, recorre los cinco accesos de ida y vuelta y verifica el diario después de recargar.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
@@ -122,7 +133,8 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `atlas.js` dibuja las superficies, las letras en relieve y los pasos entre mapas.
 - `hulls.js` define las formas y propiedades físicas de los cascos.
 - `shipyard.js` construye los barcos y `finishes.js` genera sus materiales y texturas.
-- `miniatures.js` construye el timón, los puertos y los molinos.
+- `wheelhouse.js` construye los puentes y mueve sus instrumentos. `cabinet.js` dibuja las esferas, los monogramas y los acabados de madera y latón.
+- `miniatures.js` construye los puertos, las grúas y los molinos.
 - `index.html` y `style.css` definen la interfaz.
 - `world.json`, `letters.json` y `public/` contienen los datos y recursos necesarios para jugar.
 

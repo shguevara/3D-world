@@ -172,3 +172,11 @@ kbd:not(kbd+kbd){margin-left:10px}
 #liner[aria-pressed=true]:after{content:'◆'}
 .walking #liner{pointer-events:none}
 .walking #liner:after{display:none}
+
+/* Leave the wheel, log and compass clear of the sailing controls. */
+.at-helm #dial,.at-helm #tips{display:none}
+.at-helm #prompt{bottom:auto;top:17%}
+@media(min-width:850px) and (min-height:540px){
+ .at-helm #sail{transform:none;left:22px;right:88px;gap:7px;bottom:24px}
+ .at-helm .throttle{margin-right:auto}
+}

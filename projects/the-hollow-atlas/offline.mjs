@@ -22,6 +22,8 @@ try{
  await page.keyboard.press('1')
  await page.keyboard.press('m')
  await page.waitForSelector('#sound[aria-pressed=true]')
+ await page.waitForSelector('body.at-helm #anchor')
+ await page.screenshot({path:'/tmp/portable-helm.jpg',quality:94})
  await page.locator('#anchor').click()
  await page.waitForFunction(()=>document.querySelector('#speed').textContent==='6.0 kn')
  await page.keyboard.press('f')
