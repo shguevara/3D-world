@@ -234,5 +234,12 @@ export function createSound(ctx){
   g.gain.setTargetAtTime(0,t+.26,.42)
   b.start(t);b.stop(t+2.6)
  }
- return {update,whistle,breathing,collision}
+ let left=true
+ function footstep(metal){
+  left=!left
+  play(wood,cabin,left?-.29:.29,.24,rand(.9,1.15))
+  if(metal)play(brass,cabin,0,.046,rand(.6,.85))
+  else play(pick(planks),cabin,0,.041,1.83)
+ }
+ return {update,whistle,breathing,collision,footstep}
 }

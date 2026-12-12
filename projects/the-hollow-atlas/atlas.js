@@ -71,7 +71,8 @@ export function glow(p,x,y,z,size,color=0xff8628,opacity=.8){
  let s=new T.Sprite(new T.SpriteMaterial({map:halo,color,opacity,depthWrite:false,blending:T.AdditiveBlending}))
  s.position.set(x,y,z);s.scale.setScalar(size);p.add(s);return s
 }
-const data=[],maps=[],terrain=[]
+const data=[],terrain=[]
+export const maps=[]
 export const vessel={
  beast:{value:V()},axis:{value:V()},ripple:{value:0},
  shipPosition:{value:V()},shipHeading:{value:V()},vesselSpeed:{value:0}

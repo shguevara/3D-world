@@ -2,6 +2,16 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 2.0 · The Walking Atlas
+
+Fondeá cerca de un muelle y pulsá **E** o tocá **Go ashore**. Avanzá y retrocedé con **W / S**, usá **A / D** o arrastrá para mirar alrededor. Mantené **Shift** para apurar el paso. La caminata en primera persona sigue las pasarelas. **E** te devuelve a tu barco, que queda amarrado en el puerto de origen.
+
+- Desde Bellhaven podés caminar sobre VELORIA hasta Lark Quay.
+- En el mar interior, ERIDAN conecta Port Aurum con Sable Mill.
+- La pasarela de Port Vesper termina en el mirador de ORISON.
+
+**J** abre el diario de viaje. Alterná entre las dos cartas para ver tus rutas por mar en dorado y a pie en bermellón. El diario sella la primera visita a cada puerto y cada calzada. Conserva las visitas, el total de cruces y hasta 24 000 puntos de la ruta en el almacenamiento local del navegador. La distancia es una estimación en millas de la carta. Al recargar empezás en el Aster y podés volver a consultar el diario. Si el navegador bloquea el almacenamiento local, los datos duran la sesión.
+
 ## 1.4 · Vapor e inercia
 
 El silbato de **F** simula la entrada de vapor, la resonancia de las campanas y el eco. En ambos mares se calcula el contacto entre los contornos de los cascos. El impacto transmite impulso y giro, y el agua amortigua la deriva, el cabeceo y la escora. Los pilotos automáticos recuperan la marcha de forma gradual. Durante la curva de un pliegue, la corriente guía a los barcos y suspende el contacto.
@@ -48,6 +58,10 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Embarcar en un barco cercano | B |
 | Hacer sonar el silbato | F |
 | Ir al timón | 1 |
+| Desembarcar o regresar al barco | E |
+| Abrir o cerrar el diario | J |
+| Caminar por la pasarela | W / S |
+| Mirar alrededor a pie | A / D o arrastrar |
 | Activar o silenciar el audio | M |
 | Cambiar de cámara | C |
 | Mirar alrededor | Arrastrar |
@@ -66,10 +80,14 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
+- `npm run test:shore` recorre las tres pasarelas desde los cinco puertos y comprueba el diario después de recargar.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
 
 ## Archivos principales
 
+- `footways.js` genera las pasarelas y controla la caminata.
+- `logbook.js` registra visitas, trazos y cruces en las dos cartas.
+- `contact.js` calcula contacto, impulso y deriva en el plano tangente a la superficie del agua.
 - `main.js` controla la navegación, las cámaras y la estela.
 - `voyages.js` contiene la flota, las rutas y la navegación autónoma.
 - `bestiary.js` anima las criaturas de tinta.

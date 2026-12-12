@@ -38,8 +38,10 @@
 <div id="sail">
 <div class="throttle"><button data-key="KeyW" aria-label="Ahead">▲</button><div id="speed"></div><button data-key="KeyS" aria-label="Astern">▼</button></div>
 <button data-key="KeyA" aria-label="Turn left">◀︎</button><button id="anchor" title="Stop or resume (Space)" aria-label="Stop or resume"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v13 M8 10h8 M3 14q9 14 18 0 M3 18v-4h4 M21 18v-4h-4"/></svg></button><button data-key="KeyD" aria-label="Turn right">▶︎</button></div>
+<button id="ashore" hidden></button>
 <button id="board" hidden><span id="boardName"></span><small id="destination"></small></button>
 <div id="views">
+<button class="round" id="log" title="Voyage log (J)" aria-label="Open voyage log"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 3v18M11 8h5m-5 4h4m-4 4h3"/></svg></button>
 <button class="round" id="horn" title="Steam whistle (F)" aria-label="Sound the steam whistle"><svg viewBox="0 0 24 24"><path d="M3 10h5l8-4v12l-8-4H3zm4 4 2 6h3l-2-5M19 9q2 3 0 6m2-9q4 6 0 12"/></svg></button>
 <button class="round" id="view" title="Cycle camera (C)" aria-label="Cycle camera"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.6" ry="9"/><path d="M3 12h18M5 6.7Q12 10 19 6.7M5 17.3Q12 14 19 17.3"/></svg></button>
 <button class="round" id="plus" aria-label="Zoom in">+</button><button class="round" id="minus" aria-label="Zoom out">−</button>
@@ -62,7 +64,7 @@
 <button class="round" id="help" title="Sailing guide" aria-label="Sailing guide"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6 -2 10 1 4 -3 10 -1V5q-6 -2 -10 1v14"/></svg></button>
 <button class="round" id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 </div>
-<dialog>
+<dialog id="guide">
 <button id="close" aria-label="Close guide">×</button>
 <svg viewBox="-13 -13 26 26" class="helm"><use href="#wheel"/></svg>
 <h2>Sailing guide</h2>
@@ -79,10 +81,27 @@
 <dt>T</dt><dd>Time of day</dd>
 <dt>B</dt><dd>Board a nearby liner</dd>
 <dt>F</dt><dd>Steam whistle</dd>
+<dt>E</dt><dd>Go ashore / return aboard</dd>
+<dt>J</dt><dd>Voyage log</dd>
 <dt>H</dt><dd>Hide instruments</dd>
 </dl>
 <p>On touchscreens, hold the arrows to sail and tap the anchor to stop. Tap a liner on the title globe or sail alongside and choose Board. Sound the whistle to hear a ship answer.</p>
+<p>Stop by a pier to go ashore. Walk along the brass rail with W and S. Turn with A and D or drag to look around. The log remembers landfalls and tracks in this browser.</p>
 <p class="clue">Where lanterns meet a curled edge, follow their light.</p>
+</dialog>
+<dialog id="journal" aria-labelledby="bookTitle">
+<button id="shut" aria-label="Close log">×</button>
+<div class="leaf">
+<h2 id="bookTitle">Voyage log</h2>
+<div class="sheets"><button id="sheet0">Outer sea</button><button id="sheet1">Inner sea</button></div>
+<canvas id="passages" width="1440" height="720" aria-label="Sailed routes in gold and footpaths in vermilion"></canvas>
+<div id="mileage"></div>
+</div>
+<div class="leaf">
+<h3>First impressions</h3>
+<ol id="entries"></ol>
+<small id="privacy">Saved in this browser · Gold at sea, vermilion on foot</small>
+</div>
 </dialog>
 </main>
 <script type="module" src="/main.js"></script>

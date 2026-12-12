@@ -1,3 +1,5 @@
+import {journal} from './logbook'
+import {footways,walker} from './footways'
 import {coast,dynamics,impact,splitVelocity} from './contact'
 import {bestiary} from './bestiary'
 import {castOff,manifest,remember,sail} from './voyages'
@@ -218,7 +220,7 @@ function signal(v,kind){
  soundscape.whistle(v.spec.note,pan,1-smooth(range,3,49),kind!=='depart')
 }
 function hail(){
- if(!playing||clock.value-hornTime<2.6)return
+ if(walking||!playing||clock.value-hornTime<2.6)return
  hornTime=clock.value
  if(audio?.state!=='running')soundButton.click()
  soundscape?.whistle(captain.spec.note,0,1)
@@ -230,6 +232,7 @@ function embark(v){
  if(!v||v===captain||v.pose.fold||crossing||!ready)return
  // Hull, wheel, whistle and route stay with each vessel. Never draw a
  // wake across the gap when a player transfers to another ship.
+ logbook.cut()
  captain.pose={i:sea,n:n.clone(),p:p.clone(),f:f.clone(),up:up.clone(),fold:false}
  captain.delay=8;captain.velocity=0;captain.body.drift.setScalar(0);captain.body.spin=0
  captain.wheel.rotation.z=0;captain.wheel.visible=false
@@ -240,7 +243,7 @@ function embark(v){
  if(!playing)enter()
 }
 function closest(){
- if(crossing||exchange>0)return null
+ if(walking||crossing||exchange>0)return null
  const choices=fleet.filter(v=>v!==captain&&v.pose.i===sea&&!v.pose.fold&&v.pose.p.distanceTo(p)<14)
  return choices.sort((a,b)=>a.pose.p.distanceTo(p)-b.pose.p.distanceTo(p))[0]
 }
@@ -303,7 +306,7 @@ function simulate(dt){
  const body=captain.body
  if(playing){
   coast(body,dt)
-  advance(dt)
+  if(!walking)advance(dt)
  }
  for(const v of fleet)if(v!==captain)pilot(v,dt)
  if(!playing)return
@@ -312,6 +315,7 @@ function simulate(dt){
   if(v===captain)return dynamics({body,spec:v.spec,pose:own,velocity:speed})
   return dynamics(v,.9)
  })
+ if(walking){body.inv=0;body.inertia=0}
  for(let j=0;j<bodies.length;j++)for(let k=0;k<j;k++){
   const a=bodies[j],b=bodies[k]
   const closing=impact(a,b,shift)
@@ -326,7 +330,7 @@ function simulate(dt){
   }
  }
  for(const v of fleet)if(v!==captain&&v.course)v.velocity=splitVelocity(v.body)
- if(!crossing){
+ if(!crossing&&!walking){
   speed=splitVelocity(body)
   if(Math.abs(speed)<.001)speed=0
   n=own.n;p=own.p;up=own.up;f=own.f
@@ -366,7 +370,7 @@ function advance(dt){
   let here=roll(c.center,c.dir,angle)
   n=here.n;up=here.up;f=here.f.multiplyScalar(sea?-1:1).applyAxisAngle(up,-bank*.7);p=here.p
   if(c.t===1){
-   sea=1-sea;crossing=null;speed=Math.max(Math.abs(speed),4)
+   sea=1-sea;logbook.cross();crossing=null;speed=Math.max(Math.abs(speed),4)
    n.addScaledVector(f,.001).normalize()
   }
  }else{
@@ -403,6 +407,7 @@ function advance(dt){
  }
 }
 function positionCamera(dt){
+ if(walking){onFoot();return}
  const portrait=W<=H,aspect=W/H
  const radius=portrait?Math.min(.22,aspect*.414):Math.min(.396,aspect*.26)
  const dist=101*Math.sqrt(1+1/Math.pow(2*radius*Math.tan(22*D),2))
@@ -453,11 +458,54 @@ function positionCamera(dt){
  camera.rotateZ(hero.userData.motion.values[2]*.52*aboard)
  camera.rotateX(hero.userData.motion.values[1]*.48*aboard)
 }
+const logbook=journal()
+let walking=null
+function landing(){
+ if(!playing||crossing||Math.abs(speed)>.15||captain.body.drift.length()>.18)return
+ return ports.find(t=>t.i===sea&&n.distanceTo(t.n)*R[sea]<11.6)
+}
+function ashore(){
+ const port=landing()
+ if(!walking&&!port)return
+ logbook.cut()
+ if(walking){
+  walking=null
+  logbook.save()
+ }else{
+  speed=0;steer=0;nearby=null
+  captain.body.spin=0;captain.body.drift.setScalar(0)
+  walking=walker(port)
+  logbook.visit(port.name,sea,captain.spec.name,'Landfall')
+ }
+ document.body.classList.toggle('walking',!!walking)
+ sky=false;yaw=pitch=0;tips=0
+}
+function stroll(dt){
+ const step=metal=>{
+  if(audio?.state==='running')soundscape.footstep(metal)
+ }
+ walking.advance(dt,keys,step)
+ yaw+=dt*1.65*(Number(!!keys.KeyD)-Number(!!keys.KeyA))
+ if(walking.label===walking.port.walk.name)logbook.visit(walking.label,sea,captain.spec.name,'Causeway')
+ if(walking.arrived)logbook.visit(walking.arrived.name,sea,captain.spec.name,'Landfall')
+}
+function onFoot(){
+ const {eye,up,dir}=walking
+ camera.clearViewOffset()
+ camera.fov=69;camera.updateProjectionMatrix()
+ camera.position.copy(eye)
+ camera.up.copy(up)
+ const look=dir.clone().applyAxisAngle(up,-yaw)
+ const right=V().crossVectors(look,up).normalize()
+ look.applyAxisAngle(right,-clamp(.105+pitch,-1.23,1.24))
+ camera.lookAt(eye.clone().add(look))
+}
 function anchor(){
- if(crossing)return
+ if(crossing||walking)return
  if(speed){lastSpeed=speed;speed=0}else speed=lastSpeed||6
 }
 function cycle(){
+ if(walking)return
  if(sea&&wantZoom>=.07&&wantZoom<.45&&!sky){
   sky=true;yaw=pitch=0;return
  }
@@ -466,15 +514,21 @@ function cycle(){
  yaw=pitch=0
 }
 function updateHud(){
+ const port=landing()
+ $('#ashore').hidden=!walking&&!port
+ $('#ashore').textContent=walking?'Return to '+captain.spec.name+' · E':'Go ashore · E'
+ const showCompass=(n,f)=>{
  const [a,b]=xy(n),north=tangent(n,Y)
  const h=(Math.round(Math.atan2(f.dot(east(n))*(sea?-1:1),f.dot(north))/D)+360)%360
  $('#card').setAttribute('transform','rotate('+(-h)+')')
  $('#bearing strong').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8]+' '+String(h).padStart(3,'0')+'°'
  $('#coords').textContent=Math.abs(b).toFixed(1)+'° '+(b>0?'N':'S')+'   '+Math.abs(a).toFixed(1)+'° '+(a>0?'E':'W')
- $('#speed').textContent=speed.toFixed(1)+' kn'
+ }
+ showCompass(walking?.n??n,walking?walking.dir.clone().applyAxisAngle(walking.up,-yaw):f)
+ $('#speed').textContent=walking?'On foot':speed.toFixed(1)+' kn'
  $('#sea').textContent=crossing?'The fold':sea?'Inner sea':'Outer sea'
- const port=ports.find(t=>t.i===sea&&n.distanceTo(t.n)<.09)
- $('#prompt').textContent=port?(speed===0?'Moored at ':'')+port.name:''
+ const near=port||ports.find(t=>t.i===sea&&n.distanceTo(t.n)<.09)
+ $('#prompt').textContent=walking?walking.label:near?(speed===0?'Moored at ':'')+near.name:''
  nearby=closest()
  const boarding=$('#board')
  boarding.hidden=!nearby
@@ -484,7 +538,7 @@ function updateHud(){
   $('#destination').textContent=nearby.spec.cargo+' · '+destination.name
  }
  $('#horn').classList.toggle('calling',clock.value-hornTime<1.3)
- $('#tips').style.opacity=tips>0&&!nearby?1:0
+ $('#tips').style.opacity=tips>0&&!nearby&&!port?1:0
 }
 function enter(){
  hours.open(false)
@@ -493,10 +547,16 @@ function enter(){
  document.body.classList.add('playing')
 }
 function home(){
+ if(walking)ashore()
+ logbook.save()
  hours.open(false)
  playing=false;orbitX=orbitY=0
  document.body.classList.remove('playing','hidden')
 }
+$('#ashore').onclick=ashore
+$('#log').onclick=()=>{hours.open(false);paused=true;logbook.open(sea)}
+$('#shut').onclick=()=>$('#journal').close()
+$('#journal').onclose=()=>paused=false
 $('#home').onclick=home;$('#play').onclick=enter
 $('#board').onclick=()=>embark(nearby)
 $('#horn').onclick=hail
@@ -511,7 +571,10 @@ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docu
 if(!document.fullscreenEnabled)$('#full').hidden=true
 const keycode=e=>({ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'})[e.code]||e.code
 window.addEventListener('keydown',e=>{
- if(paused)return
+ if(paused){
+  if(e.code==='KeyJ'&&$('#journal').open&&!e.repeat)$('#journal').close()
+  return
+ }
  if(e.code==='KeyT'&&!e.repeat){hours.open($('#hours').hidden);return}
  if(e.code==='Escape'&&!$('#hours').hidden){hours.open(false);return}
  if(e.target.id==='hourSlider'&&e.code.startsWith('Arrow'))return
@@ -521,7 +584,9 @@ window.addEventListener('keydown',e=>{
  if(e.code==='KeyM')soundButton.click()
  if(e.code==='KeyG')$('#help').click()
  if(!playing){if(e.code==='Enter'||e.code==='Space')enter();return}
- if(e.code==='Digit1'){sky=false;wantZoom=yaw=pitch=0}
+ if(e.code==='KeyJ')$('#log').click()
+ if(e.code==='KeyE')ashore()
+ if(e.code==='Digit1'&&!walking){sky=false;wantZoom=yaw=pitch=0}
  if(e.code==='KeyB')embark(nearby)
  if(e.code==='KeyF')hail()
  if(e.code==='KeyC')cycle()
@@ -538,7 +603,7 @@ for(let btn of document.querySelectorAll('[data-key]')){
 }
 canvas.onwheel=e=>{
  sky=false
- if(playing)wantZoom=clamp(wantZoom+e.deltaY*.00083,0,1)
+ if(playing&&!walking)wantZoom=clamp(wantZoom+e.deltaY*.00083,0,1)
 }
 let pressed=null
 function pickVessel(e){
@@ -581,7 +646,7 @@ canvas.onpointermove=e=>{
  let dx=e.x-prev.x,dy=e.y-prev.y
  if(!playing){
   orbitX-=dx*.19;orbitY=clamp(orbitY+dy*.19,-85,85)
- }else if(diff>0)wantZoom=clamp(wantZoom+(diff-distance())*.003,0,1)
+ }else if(diff>0&&!walking)wantZoom=clamp(wantZoom+(diff-distance())*.003,0,1)
  else{
   yaw-=dx*.006
   pitch=clamp(pitch-dy*.005,-1.75,zoom>.7?1.75:1.25)
@@ -606,7 +671,7 @@ function mixSound(){
  let port=0,pan=0
  for(const mooring of ports){
   if(mooring.i!==sea)continue
-  const delta=mooring.p.position.clone().sub(p)
+  const delta=mooring.p.position.clone().sub(walking?.eye??p)
   const volume=1-smooth(delta.length(),4,32)
   if(volume>port){
    port=volume
@@ -617,7 +682,7 @@ function mixSound(){
  const inside=sea?1-passage:passage
  soundscape.update({
   near:blend*(1-smooth(zoom,.07,.87)),
-  bridge:1-smooth(zoom,0,.25),
+  bridge:walking?0:1-smooth(zoom,0,.25),
   speed,steer,inside:inside*blend,fold:Math.sin(passage*PI)*blend,port,pan,
   sun:smooth(-look.dot(camera.position.clone().normalize()),.15,1)
  })
@@ -632,6 +697,8 @@ function frame(time){
   const steps=Math.max(1,Math.ceil(dt*90))
   for(let j=0;j<steps;j++)simulate(dt/steps)
   if(!started){up.copy(n);p.copy(n).multiplyScalar(100)}
+  if(walking)stroll(dt)
+  if(playing&&!crossing)logbook.record(walking?.eye??p,sea,captain.id,clock.value,!!walking)
   const scale=2.15-1.15*smooth(blend,.15,.9)+smooth(zoom,.55,1)*blend*.82
   vessel.shipPosition.value.copy(p)
   vessel.shipHeading.value.copy(f).multiplyScalar(speed<0?-1:1)
@@ -643,7 +710,7 @@ function frame(time){
   if(Math.abs((history.width??0)-wakeWidth)>.002){history.update(wakeWidth);history.width=wakeWidth}
   for(const w of bow)w.obj.visible=!started||(!crossing&&speed>0)
   updateFleet(clock.value,dt)
-  encounters(dt,playing,sea,n,f,speed,zoom,crossing,point=>{
+  encounters(dt,playing&&!walking,sea,n,f,speed,zoom,crossing,point=>{
    const delta=point.clone().sub(p)
    const volume=.6*(1-smooth(delta.length(),10,43))
    if(audio?.state==='running')soundscape.breathing(delta.normalize().dot(V(1,0,0).applyQuaternion(camera.quaternion)),volume)
@@ -652,12 +719,12 @@ function frame(time){
   sun.rotation.y+=dt*.22;motes.rotation.y+=dt*.004
   positionCamera(dt)
   hours.advance(dt,playing?sea:0)
-  renderHours(hours.hours,n,sea,crossing,blend,zoom)
+  renderHours(hours.hours,walking?.n??n,sea,crossing,blend,walking?0:zoom)
   mixSound()
   if(playing)updateHud()
   const reduce=software&&(playing||dragging)
   if(lowRes!==reduce){lowRes=reduce;resize()}
-  visibility(camera,sea,!!crossing||blend<1&&sea===1,n)
+  visibility(camera,sea,!!crossing||blend<1&&sea===1,walking?.n??n)
   renderer.render(scene,camera)
  }
  requestAnimationFrame(frame)
@@ -666,6 +733,7 @@ async function init(){
  await makeAtlas(world)
  charts.harbours.forEach(args=>port(world,...args))
  makeFleet()
+ footways(world,ports)
  for(let j=0;j<13;j++){
   const n=globe(3+j*1.27,1+j*.59+Math.sin(j*.38)*1.24)
   const t=n.multiplyScalar(100.52)

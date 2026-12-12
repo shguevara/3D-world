@@ -81,17 +81,33 @@ export function port(scene,i,a,b,refA,refB,name){
   box(p,paper,x,y+.73*s,z,1.4*s,1.5*s,1.2*s)
   for(let u of [-1,1]){
    box(p,roof,x+u*.421*s,y+1.72*s,z,1.04*s,.14*s,1.57*s).rotation.z=-u*.62
-   for(let j of [0,1])box(p,hot,x+.29*s*u,y+(.45+.6*j)*s,z+.61*s,.25*s,.34*s,.028)
+   for(let j of [0,1]){
+    const wx=x+.29*s*u,wy=y+(.45+.6*j)*s,wz=z+.61*s
+    box(p,dark,wx,wy,wz,.31*s,.41*s,.031)
+    box(p,hot,wx,wy,wz+.023,.25*s,.34*s,.023)
+    box(p,planks,wx,wy,wz+.041,.018,.34*s,.014)
+    box(p,planks,wx,wy+.027,wz+.041,.25*s,.019,.014)
+   }
   }
   for(let q of [-.62,.62])box(p,roof,x+q*s,y+.72*s,z+.61*s,.068*s,1.47*s,.06*s)
   box(p,roof,x,y+.76*s,z+.61*s,s*1.38,.084*s,.07*s)
   for(let q of [-.7,.7])for(let k of [-.3,.3])box(p,gold,x+q*s,y+.82*s,z+k*s,.035,.31*s,.21*s)
+  for(const side of [-1,1]){
+   const xx=x+side*.711*s
+   box(p,roof,xx,y+.28*s,z,.042,.061,s*1.34)
+   box(p,roof,xx,y+1.27*s,z,.042,.061,s*1.34)
+   for(const k of [-.51,0,.51])box(p,roof,xx,y+.78*s,z+k*s,.04,1.11*s,.047)
+   for(const k of [-.3,.3]){
+    box(p,dark,xx,y+.82*s,z+k*s,.05,.02,.22*s)
+    box(p,dark,xx,y+.82*s,z+k*s,.05,.32*s,.02)
+   }
+  }
   box(p,dark,x+.46*s,y+1.87*s,z-.31*s,.21*s,.89*s,.23*s)
   glow(p,x,y+s,z+.7*s,3*s)
  }
- house(-1.1,-.5,1.55)
+ house(-3,-.6,1.22)
  box(p,planks,-.7,.12,.67,2.9,.32,1.5)
- for(let j=0;j<14;j++)house(2.27*(j%5-2)+Math.sin(j*9)*.32,-3.1-Math.floor(j/5)*2.13,.68+(j*7%9)*.062)
+ for(let j=0;j<14;j++)house(2.27*(j%5-2)+(j%5<2?-.43:.44)+Math.sin(j*9)*.19,-3.1-Math.floor(j/5)*2.13,.68+(j*7%9)*.062)
  for(let j=0;j<2;j++){
   const x=j?-3.8:3.35
   for(let k=0;k<21;k++)box(p,planks,x,.22,k*.27-.7,1.14,.12,.226)
@@ -100,7 +116,7 @@ export function port(scene,i,a,b,refA,refB,name){
   ball(p,hot,x,1.91,4.37,.16);glow(p,x,1.91,4.37,3.9)
  }
  const w=group(p);mills.push(w);w.position.set(.97,1.09,.97)
- line(p,black,V(-1,1,.97),V(1.48,1.1,.97),.109)
+ line(p,black,V(-.52,1,.97),V(1.48,1.1,.97),.109)
  for(let x of [-.39,.39]){
   let hoop=mesh(w,new T.TorusGeometry(1.32,.083,6,40),dark,x)
   hoop.rotation.y=PI/2

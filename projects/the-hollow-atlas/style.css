@@ -139,3 +139,31 @@ kbd:not(kbd+kbd){margin-left:10px}
  #destination{font-size:13px;white-space:normal}
  #dial{left:6px;width:66px}
 }
+#ashore{position:absolute;bottom:92px;left:50%;translate:-50% 0;color:#ffe1ab;background:linear-gradient(#3e2b17ed,#15110ef5);border:1px solid #c99b58;outline:1px solid #edc38270;outline-offset:-4px;padding:13px 21px;font-size:14px;white-space:nowrap;letter-spacing:.06em}
+#ashore:not([hidden])+#board{bottom:198px}
+.walking #anchor,.walking #views button:not(#log){display:none}
+.walking #speed{font-size:12px}
+#journal{padding:0;width:min(980px,94vw);background:#1d100b;border:5px solid #512d1a;color:#462713;text-shadow:none;outline-color:#d3a965}
+#journal[open]{display:grid;grid-template-columns:1.55fr 1fr;gap:3px}
+#journal .leaf{background:linear-gradient(90deg,#be9055,#eed7a4 7%,#f8e3b9 76%,#d2ac70 98%,#986739);padding:32px 25px;display:flex;align-items:center;flex-direction:column;justify-content:center;min-width:0;box-shadow:inset 0 0 18px #5a2d1555}
+#journal .leaf+.leaf{background:linear-gradient(90deg,#9d713c,#e0bc83 7%,#fae3b3 28%,#e7c88e 94%,#bb8647)}
+#journal h2,#journal h3{margin:0 0 14px;letter-spacing:.12em;font-weight:600}
+#journal h3{font-size:17px;border-bottom:3px double #59362280;padding:4px 16px}
+#shut{position:absolute;right:6px;top:5px;width:36px;height:36px;font:28px serif}
+.sheets{display:flex;gap:1.2rem;margin-bottom:15px;font-size:14px}
+.sheets button{padding:4px 7px;border-bottom:2px solid transparent}
+.sheets [aria-pressed=true]{border-color:#a3371a;color:#8c2514}
+#passages{width:100%;border:3px double #764829;box-shadow:0 1px 1px #f8e3bf}
+#mileage{font-size:14px;margin-top:15px}
+#entries{list-style:none;padding:0;margin:8px 0 18px;width:100%;max-height:285px;overflow:auto;pointer-events:auto;font:italic 18px 'EB Garamond',serif}
+#entries li{border:3px double #903e27b5;color:#772c19;display:grid;padding:9px 6px;margin:7px 4%;gap:3px;rotate:-1.5deg;border-radius:4px}
+#entries li:nth-child(even){rotate:1deg;color:#244453;border-color:#244453bc}
+#entries strong{letter-spacing:.09em;font:600 16px Cinzel}
+#privacy{font:italic 16px 'EB Garamond',serif}
+@media(max-width:760px){
+ #journal[open]{display:block}
+ #journal .leaf{padding:22px 18px}
+ #ashore{bottom:88px;font-size:12px;padding:12px}
+ #ashore:not([hidden])+#board{bottom:203px}
+ #entries{max-height:160px}
+}
