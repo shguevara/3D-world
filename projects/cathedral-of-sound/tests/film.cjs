@@ -14,10 +14,14 @@ const { chromium } = require('playwright'),
       window.take = (i, t) => {
         const j = new Journey(),
           cam = home();
-        const from = i === 5 ? 99 : 122;
+        const from = i === 6 ? 55.75 : i === 5 ? 99 : 122;
         j.times.fill(from);
         j.flow = from;
-        if (i !== 5) {
+        if (i === 6) {
+          // Stay between the first two sounding columns, then follow the ribs up.
+          cam.z += 3.6 * smooth(0.2, 8, t);
+          cam.pitch += 0.15 * smooth(3.4, 7.6, t) - 0.04 * smooth(7.6, 10, t);
+        } else if (i !== 5) {
           j.weights = scores.map((_, k) => +(i === k));
           j.target = i;
           cam.z -= t * 1.15;
@@ -37,8 +41,8 @@ const { chromium } = require('playwright'),
     });
     const start = Date.now();
     for (const id of process.argv.slice(2).map(Number)) {
-      const fps = id === 5 ? 12 : 16,
-        seconds = id === 5 ? 20 : 6;
+      const fps = id === 6 ? 24 : id === 5 ? 12 : 16,
+        seconds = id === 6 ? 10 : id === 5 ? 20 : 6;
       fs.mkdirSync('work/clip' + id, { recursive: true });
       let pcm = await page.evaluate(
         async ({ id, seconds }) => {

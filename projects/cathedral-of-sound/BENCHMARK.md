@@ -1,6 +1,29 @@
 # Cathedral of Sound · benchmark
 
-[Listening room](evidence/index.html) · [Opening view](evidence/opening.png) · [All five Revelations](evidence/revelations.mp4) · [Uncut 20-second change](evidence/transformation.mp4)
+[Rising voices](evidence/resonance.mp4) · [Listening room](evidence/index.html) · [Opening view](evidence/opening.png) · [All five Revelations](evidence/revelations.mp4) · [Uncut 20-second change](evidence/transformation.mp4)
+
+## Celestial Choir · rising voices
+
+The eight entries use the existing fundamentals and octave partials. Each entry samples the chord strength at its onset and uses a 48 ms attack and a 3.9 s envelope. The Web Audio gain automation and the vertex shader share that onset and envelope. The clock uses the device output timestamp when the browser supplies a valid one, with reported base and output latencies as a fallback. The image estimates the next refresh independently on each draw. With sound disabled from the start, a monotonic clock keeps the score running.
+
+At each sounding pillar a wave expands on the water and an illuminated crest ascends at 58–86 metres per second, depending on pitch. The strands open and damp back to rest. Attached ribs receive waves from both sides, which strengthen at crossings. Octaves and fifths respond more softly. The arrival at the Crown depends on the distance travelled. These are artistic propagation speeds. Only the attack at the base is intended to coincide with the start of the note.
+
+[Watch the ten-second passage](evidence/resonance.mp4) or [listen to the complete cycle](evidence/score-1.m4a). The clip begins at score time 55.75 seconds, with the right-hand entry at 1.00 s and the left-hand response at 2.875 s. The film uses 960 × 540 frames at 24 fps stepped from the same timeline as the stereo synthesis. The two older films and the transition stills document the original edition.
+
+### Synchronization measurements
+
+[The timing test](tests/sync.cjs) renders each attack twice, suppressing just that voice's accent in one run. It compares stereo PCM at 48 kHz and changes in the pixels around a column in the WebGL drawing buffer. It leaves a 315 ms gap in synthesizer updates spanning the attack. The scheduled note still sounds during that gap. The two adjacent test frames are 1/60 second apart with a different alignment for each voice.
+
+| Measurement | Result |
+| --- | --- |
+| First PCM difference greater than 0.000001 | Sample 19,441 or 19,442 for a scheduled onset at 19,440, within 0.042 ms |
+| Frame before the attack | Zero pixels exceeded a summed RGB change of 12 in each of eight comparisons |
+| First frame after the attack | All eight changed, with test frames sampled 2–16 ms after onset |
+| Direction of travel | The centre of the pixel differences rose by 24.7–54.5 pixels by 250 ms |
+| Seek across a scheduled attack | The cancelled entry at 300 ms stayed silent. The replacement began at sample 33,601 for an onset at 33,600 |
+| Variable clock and dropped frames | 24,000 simulated steps of 7–325 ms preserved the position of the notes on the audio clock. Tests also cover the output timestamp, fallback latency, suspension, resume and seeking |
+
+These checks establish the relationship between the generated samples and the rendered frames. A 60 Hz test grid is independent of live rendering speed. Actual end-to-end synchronization depends on the display, the audio output device and the browser. Physical latency was unavailable here.
 
 ## Scope and environment
 
@@ -17,9 +40,9 @@ The checks below were performed on 12 December 2026. The main constraint was sof
 
 ## Frame timing
 
-The live player ran at **8.09 fps** on this software renderer. With audio active, the interface visible, Auto selected and a 1280 × 720 viewport, the internal drawing buffer settled at 973 × 547. Over 60 animation-frame intervals in the choir, the mean was 123.6 ms, median 116.7 ms and 95th percentile 166.6 ms. This is browser callback cadence during normal playback. It does not measure physical display presentation.
+The updated choir ran at **5.10 fps** on this software renderer. With audio active, the interface visible, Auto selected and a 1280 × 720 viewport, the internal drawing buffer settled at 973 × 547. Over 60 animation-frame intervals in the choir, the mean was 196.1 ms, median 183.4 ms and 95th percentile 250.0 ms. This is browser callback cadence during normal playback. It does not measure physical display presentation.
 
-The following separate test forces each render to finish before the next timing sample.
+The original edition measured 8.09 fps in the same live test on this software renderer. The following table preserves the separate **original edition** benchmarks, which forced each render to finish before the next sample.
 
 | Field | Setting | Drawing buffer | Frames | FPS | Mean ms | Median ms | 95th percentile ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -70,10 +93,10 @@ The following are measured output samples from four fresh offline renders of the
 
 | Listener, in metres | Left RMS dBFS | Right RMS dBFS | Right fundamental dBFS |
 | --- | ---: | ---: | ---: |
-| Entrance, x 0, z 98 | −24.74 | −24.52 | −42.63 |
-| Right pillar, x 28, z 65 | −23.75 | −21.90 | −32.13 |
-| Same position, turned 180° | −21.96 | −24.35 | −47.16 |
-| Beneath Crown, x 0, z −27 | −24.15 | −24.04 | −40.60 |
+| Entrance, x 0, z 98 | −22.86 | −22.51 | −42.83 |
+| Right pillar, x 28, z 65 | −21.56 | −20.94 | −32.23 |
+| Same position, turned 180° | −20.70 | −22.92 | −47.37 |
+| Beneath Crown, x 0, z −27 | −21.96 | −23.08 | −40.69 |
 
 Moving near the pillar increased the paired resonator's direct weight from 0.0097 to 0.9673. Turning changed the sign of its lateral projection from +0.741 to −0.741. The highest voice's overhead weight rose from 0.101 at the entrance to 1.364 beneath the Crown. These weights are model values before gain scaling. The table measures the resulting samples. [Listen to a 44-second walk](evidence/walk.m4a) from the opening, past the pillar, around the turn and into the nave.
 
@@ -81,7 +104,7 @@ Full-cycle stereo runs used a stationary listener, 57% master volume and 20 cont
 
 | Complete recording | Strongest peak dBFS | First 15 s RMS dBFS | 120–135 s RMS dBFS | Last 15 s RMS dBFS |
 | --- | ---: | ---: | ---: | ---: |
-| [Choir](evidence/score-1.m4a) | −10.3 | −43.8 | −24.6 | −38.2 |
+| [Choir](evidence/score-1.m4a) | −9.7 | −43.8 | −23.5 | −37.7 |
 | [Primordial](evidence/score-2.m4a) | −11.5 | −41.7 | −24.4 | −34.1 |
 | [Crystal](evidence/score-3.m4a) | −12.8 | −45.3 | −27.8 | −41.0 |
 | [Cosmic](evidence/score-4.m4a) | −11.7 | −43.9 | −23.1 | −36.8 |
@@ -91,7 +114,7 @@ Full-cycle stereo runs used a stationary listener, 57% master volume and 20 cont
 
 Each destination has an independent local clock. Selection takes a snapshot of the current weight vector and interpolates from that mix to the destination over 20 seconds. A nonlinear visual weight thins the outgoing and incoming filaments near the midpoint. The audio uses the smooth weights with additional envelope slew. The room tail continues across the change. Initial selections made before generation completes keep the existing field alive and wait for the destination mesh before starting the full blend.
 
-The core test interrupted 100 transitions, verified unchanged weights at each retarget, bounded the values, and checked that the last change was incomplete at 19.99 s and complete at 20.01 s. In the real browser, a manual selection turned off Continuous Journey. Walking continued through the change, two subsequent selections retained the earlier layers, and the live graph returned to one bank. The final browser run observed completion 20.31 s after the last keydown, including polling and scheduler latency.
+The core test interrupted 100 transitions, verified unchanged weights at each retarget, bounded the values, and checked that the last change was incomplete at 19.99 s and complete at 20.01 s. In the real browser, a manual selection turned off Continuous Journey. Walking continued through the change, two subsequent selections retained the earlier layers, and the live graph returned to one bank. Under heavy software rendering, using the device clock for the transition itself stretched one blend to 26.19 s. The mix now advances on elapsed foreground time while the individual notes keep following the audio clock. The repeat test finished 20.21 s after the last keydown, including polling and scheduler latency.
 
 The [20-second video](evidence/transformation.mp4) shows the choir giving way to orbits at a moving listener. Compare [5 seconds](evidence/transition-05.jpg), [10 seconds](evidence/transition-10.jpg) and [15 seconds](evidence/transition-15.jpg). A second transition shows [bronze chambers and crystal facets at 11 seconds](evidence/bronze-to-glass.jpg).
 
@@ -99,15 +122,15 @@ The [20-second video](evidence/transformation.mp4) shows the choir giving way to
 
 | Piece | Vertices | Full line segments | Low line segments | Full membrane triangles |
 | --- | ---: | ---: | ---: | ---: |
-| Choir | 377,546 | 288,311 | 67,474 | 117,344 |
+| Choir | 404,838 | 314,347 | 78,688 | 117,344 |
 | Primordial | 377,419 | 292,214 | 69,019 | 111,072 |
 | Crystal | 253,439 | 199,600 | 72,192 | 56,768 |
 | Cosmic | 363,808 | 286,990 | 66,329 | 101,856 |
 | Organ | 306,476 | 226,295 | 70,223 | 101,856 |
 
-The geometry cache contains five vertex buffers and five index buffers totalling 100,074,876 bytes, about 95.4 MiB, including both levels of detail. This excludes driver copies, framebuffers, temporary builder arrays, shader programs and the audio graph. Every generated vertex was finite and every index within its buffer. The background worker exits when the cache fills. A settled audio bank has 32 oscillators. Old banks stop their oscillators after a short release and disconnect from the output and shared room.
+The geometry cache contains five vertex buffers and five index buffers totalling 101,685,592 bytes, about 97.0 MiB, including both levels of detail. This excludes driver copies, framebuffers, temporary builder arrays, shader programs and the audio graph. Every generated vertex was finite and every index within its buffer. The background worker exits when the cache fills. A settled audio bank has 32 oscillators. Old banks stop their oscillators after a short release and disconnect from the output and shared room.
 
-A separate resource check stepped through 900 seconds in 90 draws with 7 automatic changes. All five WebGL geometry sets, shader program objects and the six glow-pyramid targets retained their identities at fixed quality. Chromium reported 1.6 MiB of used JavaScript heap after the first timing row, 1.8 MiB after the last and 2.1 MiB after the resource check. Those are snapshots without forced garbage collection. They exclude the graphics driver's allocations. These observations establish bounded buffer reuse during the check, with no claim about an indefinite soak.
+The original edition’s separate resource check stepped through 900 seconds in 90 draws with 7 automatic changes. All five WebGL geometry sets, shader program objects and the six glow-pyramid targets retained their identities at fixed quality. Chromium reported 1.6 MiB of used JavaScript heap after the first timing row, 1.8 MiB after the last and 2.1 MiB after the resource check. Those are snapshots without forced garbage collection. They exclude the graphics driver's allocations. These observations establish bounded buffer reuse during the check, with no claim about an indefinite soak.
 
 No uncaught page exceptions, failed runtime requests or console errors appeared during the final live interaction test. All measured WebGL error checks returned 0. The browser logged performance diagnostics for synchronous pixel readbacks during instrumentation. Direct file navigation was blocked by browser policy during setup. The browser tests used the local HTTP server and the separate offline document check. The source, recordings and gallery are all local.
 
@@ -131,6 +154,7 @@ python3 -m http.server 3000 --bind 127.0.0.1
 In a second terminal with Playwright installed, run the following. Use an otherwise idle computer for frame measurements.
 
 ```sh
+node tests/sync.cjs
 node tests/offline.cjs
 node tests/browser.cjs
 node tests/benchmark.cjs
@@ -143,6 +167,6 @@ To regenerate evidence, the following commands write intermediate files under `w
 node tests/captures.cjs
 node tests/scores.cjs 0 1 2 3 4
 node tests/acoustics.cjs work/tour.pcm
-node tests/film.cjs 0 1 2 3 4 5
+node tests/film.cjs 0 1 2 3 4 5 6
 python3 tests/encode.py
 ```

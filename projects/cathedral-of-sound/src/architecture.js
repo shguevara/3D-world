@@ -13,6 +13,12 @@ class Loom {
     this.idx = [[], [], [], [], [], []];
     this.row = 0;
     this.surface = 0;
+    this.route = 0;
+  }
+  // Encode the two ends of a rib and the height of its keystone in the
+  // unused upper bits of the family number. Zero means a free-standing strand.
+  connect(from, to = from, peak = 0) {
+    this.route = 16 * (from + 1) + 256 * (to + 1) + 4096 * Math.round(peak);
   }
   strand(voice, family, n, fn, fine = false, dots = 0) {
     let last = this.data.length / 12;
@@ -24,7 +30,7 @@ class Loom {
     for (let k = 0; k <= n; k++) {
       let p = fn(k / n, k);
       const bead = dots && this.rng() < dots ? 0.65 + this.rng() ** 3 * 3.5 : 0;
-      this.data.push(...p, voice, family, k / n, bead);
+      this.data.push(...p, voice, family + this.route, k / n, bead);
       if (k) ix.push(last - 1, last);
       if (k && simple && (k % step === 0 || k === n)) {
         this.idx[4].push(previous, last);
@@ -51,14 +57,14 @@ class Loom {
         }
     for (let j = 0; j <= m; j++)
       for (let i = 0; i <= n; i++) {
-        this.data.push(...fn(i / n, j / m), voice, family, i / n, 0);
+        this.data.push(...fn(i / n, j / m), voice, family + this.route, i / n, 0);
         if (i * j) ix.push(next - m - 2, next - 1, next, next - m - 2, next, next - m - 1);
         next++;
       }
   }
   pearl(voice, family, p, size, u = 0) {
     this.idx[3].push(this.data.length / 12);
-    this.data.push(...p, voice, family, u, size);
+    this.data.push(...p, voice, family + this.route, u, size);
   }
   ring(x, y, z, r, hue, power, v = 0, family = 3, arc = TAU, angle = 0, tilt = 0, fine = false) {
     this.strand(
@@ -82,7 +88,7 @@ class Loom {
 function pillars(g, s, id, x, z, j, outer) {
   const rand = g.rng,
     side = Math.sign(x),
-    voice = (j * 3 + (side > 0 ? 2 : 0)) % 8;
+    voice = pillarVoice(j, side);
   const partial = s.ratios[voice],
     size = outer ? 0.64 : 1,
     reach = outer ? 84 : 164;
@@ -309,23 +315,74 @@ function rib(g, s, id, x, z, tx, tz, height, width, voice, count, kind) {
     (0.007 + 0.027 * pow(abs(2 * b - 1), 3)) * (0.6 + 0.4 * sin(PI * u)),
   ]);
 }
+// Moving filaments keep their own 3D coordinates around the axis. The shader
+// translates the collar, tapered wake and water ripples by the age of the note.
+function wavefront(g, x, z, voice, outer) {
+  const height = outer ? 84 : 164,
+    scale = outer ? 0.62 : 1;
+  for (let k = 0; k < (outer ? 3 : 6); k++) {
+    const ribbon = (u) => {
+      const a = 2.4 * k + u * TAU * (k === 0 ? 1 : 0.69);
+      const r = scale * (3.5 + 0.46 * k + 0.5 * sin(a * 3 + k));
+      return vertex(
+        [x, 0.56 * sin(a + k) - k * 0.51, z],
+        [r * cos(a), height, r * sin(a)],
+        k % 3 ? 3.75 : 1.9,
+        (1.35 - 0.14 * k) * (k ? sin(PI * u) : 1),
+      );
+    };
+    g.strand(voice, 8, 54, ribbon);
+    for (let n = 0; n < 4; n++) g.pearl(voice, 8, ribbon((n + 0.35) / 4), n ? 1.4 : 3.1);
+  }
+  for (let k = 0; k < (outer ? 6 : 14); k++) {
+    g.strand(voice, 9, 24, (u) => {
+      const a = k * 2.4 + (k % 2 ? 1 : -1) * u * 3.7;
+      const r = scale * (k < 5 ? 0.44 : 3.6) * (0.13 + sin(PI * u) ** 2);
+      return vertex(
+        [x, -u * (17 + k * 0.8), z],
+        [r * cos(a), height, r * sin(a)],
+        k < 5 ? 3.96 : 1.78,
+        (k < 5 ? 2.5 : 0.94) * (1 - u) ** 2,
+      );
+    });
+  }
+  if (!outer) {
+    for (let k = 0; k < 4; k++) {
+      g.strand(voice, 10, 96, (u) => {
+        const a = u * TAU;
+        return vertex(
+          [x, 0.055 + 0.021 * sin(a * 7 + k), z],
+          [cos(a), k, sin(a)],
+          k % 2 ? 1.65 : 3.68,
+          0.95 - 0.17 * k,
+        );
+      });
+    }
+  }
+}
 function* nave(g, s, id) {
   for (const side of [-1, 1])
     for (let j = 0; j < bays.length; j++) {
       yield;
       const z = bays[j],
         x = s.span * side,
-        v = j % 6;
+        v = j % 6,
+        from = pillarVoice(j, side),
+        across = pillarVoice(j, -side);
+      if (id === 0) g.connect(from);
       pillars(g, s, id, x, z, j, false);
       pillars(g, s, id, x * 2.11, z, j, true);
       const h = [87, 89, 86, 104, 145, 151, 74, 52, 49][j];
       const targetZ = z - (j < 4 ? 15 : 0);
+      if (id === 0) g.connect(from, across, h + 1.5);
       rib(g, s, id, x, z, 0, targetZ, h, 23, v, 25, 0);
+      if (id === 0) g.connect(from, across, h * 0.96 + 1.5);
       rib(g, s, id, x, z, 0, z + 18, h * 0.96, 10, v + 1, 11, 0);
       if ((id === 0 || id === 4) && (j === 3 || j === 2 || j === 6 || j === 7)) {
         const front = j === 2 || j === 3;
         let yy = front ? (j === 2 ? 66 : 105) : 37;
         let zz = z - (front ? 8 : 0);
+        if (id === 0) g.connect(from, across, yy + 1);
         for (let k = 0; k < (front ? 16 : 10); k++) {
           const b = k / 15;
           g.strand(
@@ -350,12 +407,21 @@ function* nave(g, s, id) {
           );
         }
       }
+      if (id === 0) g.connect(from, from, 47.5);
       rib(g, s, id, x, z, x * 1.55, z - 7, 46, 8, v, 12, 1);
       rib(g, s, id, x * 2.11, z, x * 1.55, z - 7, 46, 8, v, 12, 1);
       for (const sign of [-1, 1]) {
         if ((j === 0 && sign > 0) || (j === bays.length - 1 && sign < 0)) continue;
+        if (id === 0) g.connect(from, pillarVoice(j - sign, side), 35.5);
         rib(g, s, id, x, z, x, z + sign * 17.5, 34, 8, v, 14, 1);
+        if (id === 0) g.connect(from, pillarVoice(j - sign, side), 27.5);
         rib(g, s, id, x * 2.11, z, x * 2.11, z + sign * 17.5, 26, 7, v, 7, 1);
+      }
+      if (id === 0) {
+        g.connect(from);
+        wavefront(g, x, z, from, false);
+        wavefront(g, 2.11 * x, z, from, true);
+        g.route = 0;
       }
     }
 }
@@ -508,9 +574,9 @@ function nexus(g, s, id) {
     );
   }
   // Expanding nodes sweep upwards from the focus.
-  for (let k = 0; k < 6; k++)
+  for (let k = 0; k < (id === 0 ? 8 : 6); k++)
     for (let l = 0; l < 7; l++) {
-      let off = k / 6 + l * 0.0019;
+      let off = (id === 0 ? 0 : k / 6) + l * 0.0019;
       g.strand(
         k,
         7,

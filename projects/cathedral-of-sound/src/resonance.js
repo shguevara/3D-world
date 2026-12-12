@@ -17,6 +17,7 @@ const phases = ['Latent Field', 'Awakening', 'Confluence', 'Revelation', 'Dissol
 const starts = [0, 25, 65, 115, 145, 180];
 const phaseIndex = (t) => starts.slice(1).findIndex((end) => t < end);
 const bays = [135, 100, 65, 30, -5, -40, -75, -110, -145];
+const pillarVoice = (j, side) => (j * 3 + (side > 0 ? 2 : 0)) % 8;
 const home = () => ({ x: 0, y: 1.68, z: 98, yaw: 0, pitch: 0.316 });
 const scores = [
   {
@@ -117,7 +118,7 @@ const scores = [
   },
 ];
 // Sound and light both sample this pure function. No simulation depends on FPS.
-function resonance(id, seconds) {
+function scoreAt(id, seconds) {
   const s = scores[id],
     t = seconds % 180,
     cycle = Math.floor(seconds / 180);
@@ -178,6 +179,97 @@ function resonance(id, seconds) {
     energy: energy / 8,
   };
 }
+// Choir entries are accents on the existing eight ranks. Offsets are in eighths
+// of the bar. Sample the chord at the attack so its tail keeps its own strength.
+const choirEntries = [6, 0, 2, 5, 1, 3.5, 7, 4];
+const syllable = [
+  [0, 0],
+  [0.048, 1],
+  [0.16, 0.89],
+  [0.41, 0.64],
+  [0.85, 0.43],
+  [1.35, 0.26],
+  [2.1, 0.105],
+  [3, 0.025],
+  [3.9, 0],
+];
+function choirNote(i, seconds) {
+  const period = scores[0].metre;
+  const offset = 0.5 + (choirEntries[i] * period) / 8;
+  const onset = offset + Math.floor((seconds - offset) / period) * period;
+  const age = seconds - onset;
+  if (onset < 0) return { onset, age, strength: 0 };
+  const f = scoreAt(0, onset);
+  const level = f.voices[4 * i];
+  const strength = clamp(Math.sqrt(level) * 1.14) * smooth(0.04, 0.14, level) * Math.sqrt(f.field);
+  return { onset, age, strength };
+}
+function articulation(age) {
+  if (age < 0) return 0;
+  for (let k = 1; k < syllable.length; k++) {
+    const [end, b] = syllable[k];
+    if (age < end) {
+      const [start, a] = syllable[k - 1];
+      return mix(a, b, (age - start) / (end - start));
+    }
+  }
+  return 0;
+}
+// A vec4 per voice for the GPU: age, launch strength, current gain and
+// sympathetic response. Only octaves and perfect fifths reinforce one another.
+function choirField(seconds) {
+  const notes = new Float32Array(32);
+  const { ratios } = scores[0];
+  for (let i = 0; i < 8; i++) {
+    const { age, strength } = choirNote(i, seconds);
+    notes.set([age, strength, strength * articulation(age)], i * 4);
+    const response = strength * articulation(age - 0.16);
+    if (!response) continue;
+    for (let j = 0; j < 8; j++) {
+      if (i === j) continue;
+      const interval = Math.max(ratios[j], ratios[i]) / Math.min(ratios[j], ratios[i]);
+      if (Math.abs(interval - 2) < 0.01 || Math.abs(interval - 1.5) < 0.01) {
+        notes[4 * j + 3] += response * (interval > 1.8 ? 0.37 : 0.23);
+      }
+    }
+  }
+  return notes;
+}
+function resonance(id, seconds) {
+  const f = scoreAt(id, seconds);
+  if (id === 0) f.notes = choirField(seconds);
+  return f;
+}
+// Advance the score on the audio render clock. For the image, estimate which
+// sample will leave the device at the next refresh. Never integrate that estimate.
+class PlaybackClock {
+  constructor() {
+    this.reset(0);
+  }
+  reset(now) {
+    this.wallTime = now;
+    this.audioTime = null;
+    this.wallDelta = 0;
+  }
+  elapsed(now, ctx) {
+    const audio = ctx?.state === 'running' ? ctx.currentTime : null;
+    this.wallDelta = Math.max(0, (now - this.wallTime) / 1000);
+    const dt = audio !== null && this.audioTime !== null ? audio - this.audioTime : this.wallDelta;
+    this.wallTime = now;
+    this.audioTime = audio;
+    return Math.max(0, dt);
+  }
+  presentationOffset(ctx, now, refresh) {
+    if (this.audioTime === null || ctx?.state !== 'running') return 0;
+    const stamp = ctx.getOutputTimestamp?.();
+    const delay = (ctx.baseLatency || 0) + (ctx.outputLatency || 0);
+    const audible =
+      stamp?.contextTime > 0 && stamp.performanceTime > 0 && Math.abs(now - stamp.performanceTime) < 1000
+        ? stamp.contextTime + (now - stamp.performanceTime) / 1000
+        : ctx.currentTime - delay;
+    return clamp(audible - this.audioTime, -1, 0.025) + refresh;
+  }
+}
 // Each active score owns a clock. Retargeting interpolates from the exact audible mix.
 class Journey {
   constructor() {
@@ -201,12 +293,12 @@ class Journey {
     this.target = id;
     this.morph = { from: this.weights.slice(), age: 0, duration: 20 };
   }
-  advance(dt, rate = 1) {
+  advance(dt, rate = 1, transitionTime = dt) {
     this.flow += dt * rate;
     for (let i = 0; i < scores.length; i++) if (this.weights[i] || i === this.target) this.times[i] += dt;
     if (this.morph) {
       const m = this.morph,
-        f = smooth(0, 1, (m.age += dt) / m.duration);
+        f = smooth(0, 1, (m.age += transitionTime) / m.duration);
       for (let i = 0; i < scores.length; i++) this.weights[i] = mix(m.from[i], +(i === this.target), f);
       if (m.age >= m.duration) this.morph = null;
     }
@@ -217,11 +309,12 @@ class Journey {
   seek(t) {
     this.times[this.target] = 180 * Math.floor(this.times[this.target] / 180) + clamp(t, 0, 179.999);
   }
-  fields() {
+  fields(offset = 0) {
     const fields = [];
     for (let i = 0; i < this.weights.length; i++) {
       const w = this.weights[i];
-      if (w > 0 || i === this.target) fields.push({ ...resonance(i, this.times[i]), w, flow: this.flow });
+      if (w > 0 || i === this.target)
+        fields.push({ ...resonance(i, Math.max(0, this.times[i] + offset)), w, flow: this.flow });
     }
     return fields;
   }

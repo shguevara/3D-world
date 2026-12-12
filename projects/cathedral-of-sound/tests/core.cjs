@@ -9,9 +9,57 @@ const scripts = ['resonance', 'architecture', 'sound'].map((name) =>
 const api = vm.runInThisContext(
   '(()=>{' +
     scripts.join('\n') +
-    '\nreturn {resonance,Journey,home,spatialMap,scores,packedArchitecture};})()',
+    '\nreturn {resonance,Journey,home,spatialMap,scores,packedArchitecture,PlaybackClock,choirNote,articulation};})()',
 );
 const { resonance, Journey, home, spatialMap, scores, packedArchitecture } = api;
+const { PlaybackClock, choirNote, articulation } = api;
+const nearTime = (a, b) => assert.ok(Math.abs(a - b) < 1e-7, `${a} != ${b}`);
+// Exercise changing frame cadence, dropped frames and a device that
+// advances more slowly than real time. Only the device drives the notes.
+const clock = new PlaybackClock(),
+  playback = new Journey();
+const ctx = { state: 'running', currentTime: 0, baseLatency: 0.012, outputLatency: 0.043 };
+clock.elapsed(0, ctx);
+playback.select(1);
+let now = 0;
+for (let frame = 0; frame < 24000; frame++) {
+  const dt = [7, 33, 16, 80, 18, 325][frame % 6];
+  now += dt;
+  ctx.currentTime += 0.00082 * dt;
+  playback.advance(clock.elapsed(now, ctx), 1, clock.wallDelta);
+  nearTime(playback.times[1], 57 + ctx.currentTime);
+  if (now < 20000) assert.ok(playback.morph);
+  else assert.equal(playback.morph, null);
+}
+nearTime(clock.presentationOffset(ctx, now, 0.016), -0.039);
+ctx.getOutputTimestamp = () => ({ contextTime: ctx.currentTime - 0.082, performanceTime: now - 20 });
+nearTime(clock.presentationOffset(ctx, now, 0.016), -0.046);
+ctx.getOutputTimestamp = () => ({ contextTime: 0, performanceTime: 0 });
+nearTime(clock.presentationOffset(ctx, now, 0.016), -0.039);
+clock.reset(now + 90000);
+ctx.currentTime += 90;
+nearTime(clock.elapsed(now + 90000, ctx), 0);
+ctx.state = 'suspended';
+nearTime(clock.elapsed(now + 90050, ctx), 0.05);
+nearTime(clock.presentationOffset(ctx, now + 90050, 0.016), 0);
+for (let i = 0; i < 8; i++) {
+  const { onset, strength } = choirNote(i, 105);
+  assert.ok(strength > 0);
+  assert.equal(choirNote(i, onset - 0.001).onset, onset - 15);
+  nearTime(resonance(0, onset).notes[4 * i + 2], 0);
+  nearTime(resonance(0, onset + 0.048).notes[4 * i + 2], strength);
+  nearTime(resonance(0, onset + 4).notes[4 * i + 2], 0);
+  assert.ok(articulation(-0.001) === 0 && articulation(0.16) < articulation(0.048));
+}
+const seekTest = new Journey();
+seekTest.seek(56.8);
+const directField = seekTest.fields()[0].notes;
+seekTest.seek(177.1);
+seekTest.seek(56.8);
+assert.deepEqual(seekTest.fields()[0].notes, directField);
+assert.equal(seekTest.fields(-0.08)[0].notes[2], 0);
+assert.ok(seekTest.fields()[0].notes[2] > 0.7);
+console.log('Playback clock, attack, release, presentation offset and seek checks passed.');
 const j = new Journey();
 assert.equal(j.target, 0);
 assert.equal(j.fields()[0].phase, 1);
@@ -27,6 +75,8 @@ for (let i = 0; i < 5; i++) {
   }
   for (let k = 0; k <= 3600; k++) {
     const f = resonance(i, k / 10);
+    if (i === 0) assert.ok(f.notes.every(Number.isFinite));
+    else assert.equal(f.notes, undefined);
     assert.ok(f.voices.every(Number.isFinite));
     assert.ok(f.energy > 0 && f.energy < 1);
     if (f.phase === 3) {
@@ -84,6 +134,8 @@ const base = home();
 const near = { ...base, x: 28, z: 65 },
   turned = { ...near, yaw: Math.PI };
 const points = [base, near, turned, { ...base, x: 0, z: -27 }].map((p) => spatialMap(p, scores[0]));
+assert.ok(points[0][0].columnPan / points[0][0].direct > 0.36);
+assert.ok(points[0][6].columnPan / points[0][6].direct < -0.36);
 const direct = points.map((a) => a[0].near),
   lateral = points.map((a) => a[0].lateral),
   vault = points.map((a) => a[7].high);

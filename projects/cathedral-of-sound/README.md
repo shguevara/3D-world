@@ -14,6 +14,14 @@ Choose **Enable sound**. Start with the device volume low, especially with headp
 
 The first view is 57 seconds into Awakening. The diamond on the lower right marks your place in the three-minute cycle. Drag it to explore a different moment. To watch the Crown arrive, move to 01:48 and look above the centre of the nave.
 
+## Rising voices in Celestial Choir
+
+[Watch and listen to ten seconds of the new passage](evidence/resonance.mp4). To follow it yourself, enable sound, set the timeline to **00:55** and press **H**. Listen to the low entry on your right at 56.75 seconds and the high response on your left at 58.625 seconds. A third voice enters farther down the nave at 60.5 seconds. Look up to see the light cross the vault.
+
+Each entry articulates a voice already singing in the chord. A ring spreads across the water as a luminous front travels up the corresponding pillars. The strands bow outward, oscillate and settle behind it. Ribs carry the front over the keystone, related pitches answer more quietly, and the Crown responds as the wave reaches its petals. Higher voices travel faster. The first light at the base and the audible attack share a start time.
+
+The browser schedules each accent ahead on the Web Audio clock. Each frame reconstructs the wave from elapsed note time and uses the browser's output timestamp or reported audio latency when available. A skipped frame advances to the current position. Muting keeps the score moving. Dragging the timeline cancels pending attacks and restores the new point in the phrase. This first release of the effect covers Celestial Choir. The other four scores retain their original voicing and forms.
+
 ## Walk and listen
 
 | Action | Control |
@@ -54,7 +62,7 @@ Continuous Journey starts the next piece at the end of Revelation and blends the
 
 Auto begins at full detail and steps down when frames take too long. Choose **Low** for a slower machine. It reuses the same architecture with fewer segments, simplified membranes and a lower-resolution floor and atmosphere. **Balanced** draws the complete lattice and uses multisampling when available. **High** increases render resolution where the pixel budget allows. Quality changes leave the score and camera intact.
 
-Reduced motion honours the operating system preference at launch. It slows the advancing wavefronts, reduces deformation and makes camera controls gentler. The musical clock and the five phases still run at normal speed. If you see a WebGL warning or unusually low frame rates, check that the browser can use a graphics processor.
+Reduced motion honours the operating system preference at launch. It replaces the travelling choir beams with a gentle change in brightness, reduces deformation and makes camera controls gentler. The five musical phases still run at normal speed. If you see a WebGL warning or unusually low frame rates, check that the browser can use a graphics processor.
 
 ## Source guide
 

@@ -51,7 +51,14 @@ function timbre(c, id, f0, layer) {
 // Equal-power stereo. Emitters feeding the same resonator share one pair of
 // output gains. Narrow direct fields sit inside a wider reverberant bed.
 function spatialMap(cam, s) {
-  const map = Array.from({ length: 8 }, () => ({ level: 0, lateral: 0, high: 0, near: 0 }));
+  const map = Array.from({ length: 8 }, () => ({
+    level: 0,
+    lateral: 0,
+    high: 0,
+    near: 0,
+    columnPan: 0,
+    direct: 0,
+  }));
   const right = [Math.cos(cam.yaw), Math.sin(cam.yaw)];
   function source(v, x, y, z, r, amount, high) {
     const a = map[v],
@@ -64,12 +71,19 @@ function spatialMap(cam, s) {
     a.lateral += level * pan;
     a.level += level;
     if (high) a.high += level;
-    else a.near = Math.max(a.near, level);
+    else {
+      a.near = Math.max(a.near, level);
+      // When two ranks share a pitch, favour the one the listener faces.
+      const forward = (right[1] * dx - right[0] * dz) / (d + 1);
+      const direct = level * (0.11 + 0.89 * smooth(-0.7, 0.74, forward));
+      a.direct += direct;
+      a.columnPan += direct * pan;
+    }
   }
   for (let j = 0; j < bays.length; j++) {
     const z = bays[j];
     for (const side of [-1, 1]) {
-      const v = (j * 3 + (side > 0 ? 2 : 0)) % 8;
+      const v = pillarVoice(j, side);
       source(v, s.span * side, 3, z, 10, 1.25, false);
       source(v, s.span * side * 2.11, 3, z, 11, 1.1, false);
       source((v + 2) % 8, s.span * side, 19, z - 17.5, 21, 0.69, true);
@@ -78,6 +92,66 @@ function spatialMap(cam, s) {
   }
   source(7, 0, 27, -27, 34, 2, true);
   return map;
+}
+// Articulate the existing fundamental and octave in the direction of their
+// columns. Schedule a full bar ahead, so long frames cannot delay an attack.
+class ChoirAccent {
+  constructor(c, i, fundamental, octave, output) {
+    this.index = i;
+    const overtone = c.createGain();
+    overtone.gain.value = 0.26;
+    const entry = c.createGain(),
+      pan = c.createStereoPanner();
+    fundamental.connect(entry);
+    octave.connect(overtone).connect(entry);
+    entry.connect(pan).connect(output);
+    this.gain = entry.gain;
+    this.gain.value = 0;
+    this.pan = pan.pan;
+    this.origin = null;
+    this.until = -Infinity;
+  }
+  schedule(seconds, at, location, paused) {
+    const param = this.gain;
+    const direction = location.columnPan / (location.direct + 0.00018);
+    this.pan.setTargetAtTime(clamp(1.07 * direction, -0.91, 0.91), at, 0.048);
+    const origin = at - seconds;
+    const reset = this.origin === null || Math.abs(origin - this.origin) > 0.001;
+    if (reset || paused) {
+      if (this.origin !== null) {
+        if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(at);
+        else {
+          param.cancelScheduledValues(at);
+          param.setValueAtTime(param.value, at);
+        }
+      }
+      if (paused) {
+        if (this.origin !== null) param.linearRampToValueAtTime(0, at + 0.012);
+        this.origin = null;
+        return;
+      }
+      this.origin = origin;
+      const current = choirNote(this.index, seconds);
+      this.until = current.onset;
+      // When seeking into a held syllable, rejoin its tail without re-attacking.
+      const fade = Math.min(0.012, (current.onset + scores[0].metre - seconds) / 2);
+      const level = current.strength * articulation(current.age + fade);
+      param.linearRampToValueAtTime(level, at + fade);
+      this.automate(current, current.age + fade);
+    }
+    while (this.until < seconds) {
+      this.until += scores[0].metre;
+      this.automate(choirNote(this.index, this.until), -1);
+    }
+  }
+  automate(note, after) {
+    for (const [age, level] of syllable) {
+      if (age <= after) continue;
+      const time = this.origin + note.onset + age;
+      if (age === 0) this.gain.setValueAtTime(0, time);
+      else this.gain.linearRampToValueAtTime(note.strength * level, time);
+    }
+  }
 }
 class ChoirBank {
   constructor(c, id, dry, room, at) {
@@ -119,17 +193,19 @@ class ChoirBank {
       const upper = tone(hz * [2, 3, 3.012, 1.5, 4][id], 0, pan);
       const glint = tone(hz * [4, 4, 5.405, 4, 3][id], 0, pan);
       this.sources.push(a.osc, b.osc, upper.osc, glint.osc);
-      return { a, b, upper, glint, hz, body: body.gain, pan: pan.pan };
+      const accent = id === 0 ? new ChoirAccent(c, i, a.osc, upper.osc, this.main) : null;
+      return { a, b, upper, glint, accent, hz, body: body.gain, pan: pan.pan };
     });
   }
-  update(f, cam, at) {
+  update(f, cam, at, paused) {
     const { id, w, field, sync, bloom, voices, seconds: t, breath } = f,
       loc = spatialMap(cam, this.s);
     const set = (p, value, ramp = 0.09) => p.setTargetAtTime(value, at, ramp);
     set(this.main.gain, w * [0.129, 0.116, 0.103, 0.109, 0.104][id], 0.23);
     for (let i = 0; i < 8; i++) {
-      const { pan, body, a, b, upper, glint } = this.ranks[i],
+      const { pan, body, a, b, upper, glint, accent } = this.ranks[i],
         l = loc[i];
+      if (accent) accent.schedule(t, at, l, paused);
       const level = voices[i * 4],
         phase = voices[i * 4 + 1],
         drift = voices[i * 4 + 3];
@@ -220,10 +296,10 @@ class Instrument {
   volume(amount, at = this.ctx.currentTime) {
     this.mix.gain.setTargetAtTime(clamp(amount), at, 0.065);
   }
-  update(fields, cam, at = this.ctx.currentTime) {
+  update(fields, cam, at = this.ctx.currentTime, paused = false) {
     for (const f of fields) {
       if (!this.banks.has(f.id)) this.banks.set(f.id, new ChoirBank(this.ctx, f.id, this.mix, this.room, at));
-      this.banks.get(f.id).update(f, cam, at);
+      this.banks.get(f.id).update(f, cam, at, paused);
     }
     for (const [id, bank] of this.banks)
       if (!fields.some((f) => f.id === id)) {

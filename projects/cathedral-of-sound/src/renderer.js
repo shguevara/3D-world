@@ -199,8 +199,12 @@ class Sanctuary {
       clock[1] += a.field * weight;
       clock[2] += a.crown * weight;
       clock[3] += a.breath * weight;
+      // At low detail the very end of an interrupted blend contributes less
+      // than a single quantization step. Avoid shading an entire extra nave.
+      if (low && weight ** 1.31 < 1 / 255) continue;
       gl.uniform1i(u.mode, id);
       gl.uniform4fv(u.v, a.voices);
+      if (a.notes) gl.uniform4fv(u.notes, a.notes);
       gl.uniform3fv(u.pal, s.colors.flat());
       gl.uniform4f(u.act, a.field, a.arch, a.sync, a.bloom);
       gl.uniform4f(u.clock, a.seconds, a.breath, motion, a.crown);

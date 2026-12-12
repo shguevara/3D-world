@@ -9,6 +9,7 @@ uniform mat3 eye;
 uniform vec3 origin;
 uniform vec2 fr;
 uniform vec4 v[8];
+uniform vec4 notes[8]; // seconds since attack, peak, envelope, sympathetic response
 uniform vec3 pal[5];
 uniform vec4 act; // pillars, arches, alignment, apex
 uniform vec4 clock; // elapsed, respiration, mobility, crown
@@ -20,8 +21,22 @@ out float radius;
 vec3 rotateY(vec3 p,float a) {
   float c=cos(a),s=sin(a);return vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);
 }
+float velocity(int i) { return 50.+8.*v[i].z; }
+// Distance behind the pressure front, in metres. The three components are
+// the leading crest, luminous wake and signed, damped radial displacement.
+vec3 impulse(int i,float distance) {
+  vec4 e=notes[i];
+  float speed=velocity(i);
+  float trail=e.x*speed-distance;
+  if(trail< -7.||trail>155.||e.y==0.)return vec3(0.);
+  float dt=max(0.,trail)/speed;
+  float crest=exp2(-.064*trail*trail);
+  float wake=smoothstep(-4.,6.,trail)*exp2(-3.7*dt);
+  float bounce=sin(17.*dt+v[i].z*dt*3.)*exp2(-3.3*dt);
+  return vec3(crest,wake,bounce)*e.y*smoothstep(0.,.048,e.x);
+}
 void main() {
-  int r=int(meta.x), kind=int(meta.y);
+  int r=int(meta.x), route=int(meta.y), kind=route&15;
   vec4 voice=v[r];
   float t=flow, breath=clock.y, mobile=clock.z, crown=clock.w;
   float u=meta.z, en=voice.x, phase=voice.y, ratio=voice.z, drift=voice.w;
@@ -33,23 +48,51 @@ void main() {
   if(mode==2)movement*=.51;
   vec3 p=pos+shift*movement;
   float light=.68+en*.42+.14*wave;
-  float hue=ink.x, fade=1.;
+  float hue=ink.x, accent=0.;
+  int owner=route==0?r:((route>>4)&15)-1;
+  bool choir=mode==0;
+  vec4 note=choir?notes[owner]:vec4(0.);
+  float moving=smoothstep(.14,1.,mobile);
+  float arrival=note.x*velocity(owner);
+  float launch=smoothstep(0.,.048,note.x)*note.y;
   if(kind==0){
     float node=sin(pos.y*.16-phase*2.2);
     float front=fract(pos.y/72.-t*.072+pos.z*.002);
     float swell=exp(-800.*pow(abs(front-.5),2.));
-    light*=.095+.82*act.x+.15*sync+(.14*node+.96*swell)*act.x;
+    light*=.095+.82*act.x+.15*sync+(.14*node+(choir?0.:.96*swell))*act.x;
     light*=1.-smoothstep(.19+act.x*.81,.65+act.x*.7,p.y/158.)*.95;
     p+=shift*(.49+loose*mobile)*(mode==4?.13:mode==2?.38:1.);
     if(mode==1)p.y+=2.4*mobile*sin(t*.41+pos.y*.11)*smoothstep(0.,13.,pos.y);
     if(mode==3)p.x+=mobile*4.3*sin(t*.23+pos.y*.083+pos.z*.08);
+    if(choir){
+      vec3 hit=impulse(owner,pos.y);
+      vec2 axis=vec2((abs(pos.x)>50.?67.52:32.)*sign(pos.x),135.-35.*round((135.-pos.z)/35.));
+      vec2 radial=p.xz-axis;
+      // The braid opens around the front and oscillates back through rest.
+      p.xz+=moving*(radial*(.56*hit.x+.19*hit.z)+vec2(-radial.y,radial.x)*.14*hit.z);
+      float response=note.w*(.42+en*.6);
+      accent=mix(.47*note.z,hit.x+.62*hit.y+.17*note.z,moving)+response*.51;
+      light*=.89+accent*3.3+.25*hit.z*moving;
+    }
   } else if(kind==1){
     p+=shift*(loose+.17*wave)*mobile*(mode==4?.27:1.);
     float rise=fract(t*.048-pos.z*.003-u*.78);
     float front=exp(-180.*pow(abs(rise-.5),2.));
     float grow=.21+act.y*.75+en*.17+.14*wave;
-    light*=(.022+act.y*(.8+.84*front)+sync*.26)*(.24+.76*(1.-smoothstep(grow,grow+.25,u)));
+    light*=(.022+act.y*(.8+(choir?0.:.84*front))+sync*.26)*(.24+.76*(1.-smoothstep(grow,grow+.25,u)));
     p.y-=4.*(1.-act.y)*sin(u*3.14159);
+    if(choir){
+      int other=((route>>8)&15)-1;
+      float summit=float(route>>12)+12.;
+      float along=min(summit,pos.y+12.*u*u*u);
+      vec3 outwards=impulse(owner,along);
+      vec3 incoming=impulse(other,2.*summit-along);
+      vec3 hit=outwards+.65*incoming;
+      float crossing=sqrt(outwards.y*incoming.y);
+      p+=shift*(.36*hit.x+.23*hit.z)*moving;
+      accent=mix(.35*note.z,hit.x+.65*hit.y+crossing,moving)+.22*note.w;
+      light*=.95+accent*3.95;
+    }
   } else if(kind==2){
     vec3 c=vec3(0,80,-27);
     float assemble=(1.-crown);
@@ -65,26 +108,61 @@ void main() {
     p+=c;
     float show=smoothstep(.025,.61,crown-.135*sin(order*2.+u*6.+phase*.43));
     light*=(.022+crown*.63+.45*show)*(.55+.45*show)+act.w*.11;
+    if(choir){
+      vec3 hit=impulse(r,71.+.87*length(pos-c));
+      accent=mix(.28*note.z,.66*hit.x+.78*hit.y,moving)+.24*note.w;
+      p+=(p-c)*moving*(.085*hit.x+.054*hit.z+.06*hit.y);
+      light*=.95+2.1*accent;
+    }
   } else if(kind==3){
     light*=.14+act.x*.86+.13*wave;
     p.y=max(p.y,.028);
+    if(choir){
+      float d=route==0?length(pos.xz-vec2(0,-27))+26.:length(shift.xz)/.035;
+      vec3 hit=impulse(owner,max(0.,d-2.)*2.);
+      accent=note.z*(route==0?.19:.65)+moving*(hit.x+.35*hit.y);
+      light*=1.+3.85*accent;
+    }
   } else if(kind==4){
     p=pos+shift*sin(phase*.33+u*6.28)*mobile;
     light*=(.11+.79*act.x)*(.67+.47*sin(phase*1.46+u*154.));
+    if(choir)light*=1.+moving*impulse(r,pos.y+11.).y*2.6;
   } else if(kind==5){
     light*=.054+act.y*.88+sync*.28;
+    if(choir){
+      accent=mix(.29*note.z,impulse(r,pos.y+12.).x+note.w*.2,moving);
+      light*=1.+accent*4.;
+    }
   } else if(kind==6){
     vec3 c=vec3(0,80,-27);
     p=c+rotateY(pos-c+shift*movement,.23*drift*mobile)*(.61+.39*sync);
     light*=sync*(.29+.68*act.w);
+    if(choir){
+      accent=mix(.3*note.z,impulse(r,84.+length(pos-c)).y+.29*note.w,moving);
+      light*=1.+accent*3.;
+    }
   } else if(kind==7){
-    float a=fract(t*.036+pos.y);
+    float a=choir?clamp((arrival-33.)*.007+pos.y,0.,1.):fract(t*.036+pos.y);
     float rad=2.+a*31.+sin(a*9.+phase*.28)*1.4;
     if(mode==1){rad+=act.w*92.*a;}
     if(mode==2){rad*=.81+.11*cos(8.*u*6.283);}
     p=vec3(pos.x*rad,a*(mode==1?57.:82.)+shift.y*rad*.04,pos.z*rad-27.);
     if(mode==1)light*=1.85;
     light*=sin(3.14159*a)*act.x*(1.21+sync*.45);
+    if(choir)light*=launch*moving;
+  } else if(kind==8||kind==9){
+    // Filaments of the collar and its wake wind around the travelling node.
+    float y=arrival+pos.y;
+    float spin=note.x*(1.16+.27*ratio);
+    float spread=.39+.69*smoothstep(0.,12.,arrival)+.18*sin(y*.19);
+    p=vec3(pos.x,y,pos.z)+rotateY(vec3(shift.x,0.,shift.z)*spread,spin);
+    accent=launch*moving;
+    light=accent*(.86+.53*exp2(-note.x))*(1.-smoothstep(shift.y-11.,shift.y,y))*smoothstep(-.25,.45,y);
+  } else if(kind==10){
+    float ring=note.x*22.-shift.y*.88;
+    p=pos+vec3(shift.x,0.,shift.z)*(1.8+max(0.,ring));
+    accent=launch*moving;
+    light=accent*smoothstep(-.2,.38,ring)*exp2(-ring*.051);
   }
   if(kind!=4)p.y=max(.01,p.y);
   vec3 rel=p-origin;
@@ -94,6 +172,10 @@ void main() {
   int c=int(floor(hue));
   vec3 color=mix(pal[c],pal[min(4,c+1)],fract(hue));
   if(mode==0) color=mix(color,mix(pal[3],pal[4],.61+.25*wave),act.w*(kind==2?.68:.36));
+  if(choir){
+    vec3 pitch=mix(vec3(1.,.48,.085),vec3(.52,.76,1.),float(owner)/7.);
+    color=mix(color,mix(pitch,vec3(1.,.96,.85),.48*clamp(accent,0.,1.)),min(.92,accent));
+  }
   float fog=exp(-max(0.,d-30.)*(kind==2?.002:kind==5?.005:kind==4?.012:.0119));
   float glass=kind==0||kind==1||kind==2?1.:0.;
   float emission=mix(1.,.92-.31*act.z,glass);

@@ -89,7 +89,7 @@ function select(id) {
   setMenu(null);
   journey.auto = false;
   // Resolve any pending frame time against the outgoing mix before setting a new clock.
-  if (!frameMode && last) tick(performance.now());
+  if (!frameMode) tick(performance.now());
   requested = id;
   journey.select(id);
   if (!engine.geometries.has(id)) buildNext();
@@ -134,6 +134,7 @@ $('auto').onclick = () => {
 let seeking = false;
 seek.onpointerdown = () => {
   seeking = true;
+  if (!frameMode) tick(performance.now(), true);
 };
 seek.onpointermove = (e) => {
   let rect = seek.getBoundingClientRect(),
@@ -142,14 +143,17 @@ seek.onpointermove = (e) => {
 };
 seek.oninput = () => {
   journey.seek(+seek.value);
+  if (!frameMode) tick(performance.now(), true);
   updateHUD();
 };
-window.addEventListener('pointerup', () => {
+function finishSeek() {
+  if (!seeking) return;
   seeking = false;
-});
-window.addEventListener('pointercancel', () => {
-  seeking = false;
-});
+  playback.reset(performance.now());
+  if (!frameMode) tick(performance.now(), true);
+}
+window.addEventListener('pointerup', finishSeek);
+window.addEventListener('pointercancel', finishSeek);
 function syncVolume() {
   const active = soundOn && +volume.value > 0;
   const label = active ? 'Mute sound' : 'Enable sound';
@@ -170,9 +174,10 @@ async function audioToggle(force) {
       if (!instrument) {
         const ctx = new AudioContext();
         instrument = new Instrument(ctx);
-        instrument.update(journey.fields(), camera);
       }
       if (instrument.ctx.state !== 'running') await instrument.ctx.resume();
+      if (frameMode) instrument.update(journey.fields(), camera);
+      else tick(performance.now(), true);
     } catch (e) {
       soundOn = false;
       announce('Audio unavailable. Check browser sound permissions.');
@@ -266,7 +271,7 @@ window.addEventListener('keyup', (e) => pressed.delete(e.key.toLowerCase()));
 window.addEventListener('blur', () => {
   stopMoving();
   dragging = null;
-  seeking = false;
+  finishSeek();
 });
 world.onpointerdown = (e) => {
   if (e.button !== 0 || dragging) return;
@@ -386,22 +391,25 @@ function buildNext() {
     local();
   }
 }
-let last = 0,
-  rendered = 0,
+const playback = new PlaybackClock();
+let rendered = 0,
+  refresh = 1 / 60,
   lastAudio = 0,
   times = [];
-function tick(now) {
-  const dt = Math.max(0, (now - last) / 1000);
-  last = now;
+function tick(now, forceAudio = false) {
   if (document.hidden) return;
+  // Notes advance in samples. Input and the mix slider keep their real-time
+  // durations even if the audio device stalls under load.
+  const scoreDelta = playback.elapsed(now, instrument?.ctx);
+  const dt = playback.wallDelta;
   if (!seeking) {
-    if (engine.geometries.has(journey.target)) journey.advance(dt, motion);
+    if (engine.geometries.has(journey.target)) journey.advance(scoreDelta, motion, dt);
     else {
       // An early selection can beat the background builder. Keep all audible fields
       // alive and start the full twenty-second crossfade once the new mesh arrives.
-      journey.flow += dt * motion;
+      journey.flow += scoreDelta * motion;
       journey.weights.forEach((weight, i) => {
-        if (weight > 0) journey.times[i] += dt;
+        if (weight > 0) journey.times[i] += scoreDelta;
       });
     }
   }
@@ -412,17 +420,23 @@ function tick(now) {
     left -= part;
   }
   motion = mix(motion, reduced ? 0.14 : 1, 1 - Math.exp(-dt * 3));
-  if (instrument && now - lastAudio >= 24) {
-    instrument.update(journey.fields(), camera);
+  if (instrument && (forceAudio || now - lastAudio >= 24)) {
+    instrument.update(journey.fields(), camera, playback.audioTime ?? instrument.ctx.currentTime, seeking);
     lastAudio = now;
   }
 }
 function draw() {
-  engine.render(camera, journey.fields(), motion);
+  const offset =
+    frameMode || seeking || !instrument
+      ? 0
+      : playback.presentationOffset(instrument.ctx, performance.now(), refresh);
+  engine.render(camera, journey.fields(offset), motion);
   updateHUD();
 }
 function animate(now) {
   tick(performance.now());
+  const interval = (now - rendered) / 1000;
+  if (rendered && interval > 0.003 && interval < 0.022) refresh = mix(refresh, interval, 0.2);
   if (engine.quality === 'Auto' && rendered > 0) {
     times.push(now - rendered);
     if (times.length >= 26 || (times.length >= 4 && Math.min(...times) > 82)) {
@@ -437,7 +451,8 @@ function animate(now) {
   requestAnimationFrame(animate);
 }
 document.addEventListener('visibilitychange', () => {
-  last = performance.now();
+  playback.reset(performance.now());
+  if (!document.hidden && !frameMode) tick(performance.now(), true);
   if (instrument) instrument.volume(document.hidden || !soundOn ? 0 : +volume.value / 100);
 });
 world.addEventListener('webglcontextlost', (e) => {
@@ -453,7 +468,7 @@ try {
   state('reduced', reduced);
   draw();
   if (!frameMode) {
-    last = performance.now();
+    playback.reset(performance.now());
     setInterval(() => tick(performance.now()), 40);
     requestAnimationFrame(animate);
     setTimeout(buildNext, 850);

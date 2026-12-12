@@ -1,11 +1,12 @@
 """Encode the evidence from files produced by film.cjs, scores.cjs and acoustics.cjs."""
 import sys
 from pathlib import Path
+from shutil import copyfile
 from subprocess import run
 
 output = Path(__file__).resolve().parents[1] / 'evidence'
 output.mkdir(exist_ok=True)
-stages = sys.argv[1:] or ['scores', 'walk', 'revelations', 'transformation']
+stages = sys.argv[1:] or ['scores', 'walk', 'revelations', 'transformation', 'resonance']
 
 def pcm(path, rate=44100):
     return ['-f', 's16le', '-ar', str(rate), '-ac', '2', '-i', str(path)]
@@ -20,7 +21,8 @@ if 'scores' in stages:
 if 'walk' in stages:
     ffmpeg([*pcm('work/tour.pcm'), '-af', 'afade=t=out:st=42:d=2', '-c:a', 'aac', '-b:a', '168k'], 'walk.m4a')
 
-for name, fps, clips, length in [('revelations', 16, range(5), 6), ('transformation', 12, [5], 20)]:
+for name, fps, clips, length in [('revelations', 16, range(5), 6), ('transformation', 12, [5], 20),
+                                 ('resonance', 24, [6], 10)]:
     if name not in stages:
         continue
     args, filters, join = [], [], ''
@@ -36,3 +38,5 @@ for name, fps, clips, length in [('revelations', 16, range(5), 6), ('transformat
                  '-c:v', 'libx264', '-preset', 'fast', '-threads', '2', '-crf', '20',
                  '-c:a','aac','-b:a','176k'])
     ffmpeg(args, name+'.mp4')
+    if name == 'resonance':
+        copyfile(Path('work/clip6/0031.jpg'), output / 'resonance.jpg')
