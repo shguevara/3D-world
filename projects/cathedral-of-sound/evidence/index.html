@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Cathedral of Sound · Listening room</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --gold: #e5c58e;
+        --ink: #f6f0e5;
+        --dim: #bab7c6;
+        --line: #393643;
+        font:
+          15px/1.6 Arial,
+          sans-serif;
+        background: #080810;
+        color: var(--ink);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0 auto;
+        padding: 0 clamp(20px, 5vw, 84px) 70px;
+        max-width: 1600px;
+      }
+      header,
+      footer,
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+      }
+      header {
+        border-bottom: 1px solid var(--line);
+        padding: 30px 0;
+      }
+      a {
+        color: var(--gold);
+        text-underline-offset: 4px;
+        text-decoration-thickness: 1px;
+        text-decoration-color: #806f56;
+      }
+      .brand {
+        font:
+          18px Georgia,
+          serif;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .brand span {
+        font-size: 14px;
+      }
+      nav {
+        display: flex;
+        gap: 24px;
+        flex-wrap: wrap;
+      }
+      h1,
+      h2,
+      h3 {
+        font:
+          normal 38px/1.1 Georgia,
+          serif;
+        margin: 0.36em 0;
+      }
+      h1 {
+        font-size: clamp(41px, 4.9vw, 76px);
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        font-size: 24px;
+      }
+      p {
+        color: var(--dim);
+        margin: 0.6em 0 1.1em;
+        max-width: 74ch;
+      }
+      small {
+        color: var(--gold);
+        text-transform: uppercase;
+        letter-spacing: 0.19em;
+        font-size: 11px;
+      }
+      section {
+        padding: 50px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+        gap: 28px 24px;
+        margin-top: 26px;
+      }
+      .duo {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      article,
+      figure {
+        margin: 0;
+        min-width: 0;
+      }
+      img,
+      video {
+        display: block;
+        width: 100%;
+        border-radius: 6px;
+        background: #100e18;
+      }
+      img {
+        aspect-ratio: 1.6;
+        object-fit: cover;
+      }
+      a img {
+        transition: opacity 0.25s;
+      }
+      a:hover img {
+        opacity: 0.82;
+      }
+      figcaption {
+        color: var(--dim);
+        font-size: 14px;
+        margin: 9px 0 0;
+      }
+      article img {
+        margin-bottom: 15px;
+      }
+      article p {
+        font-size: 14px;
+      }
+      audio {
+        width: 100%;
+        height: 36px;
+        opacity: 0.94;
+      }
+      video {
+        aspect-ratio: 16/9;
+        object-fit: cover;
+      }
+      footer {
+        padding-top: 30px;
+      }
+      @media (max-width: 780px) {
+        .duo {
+          grid-template-columns: 1fr;
+        }
+        section {
+          padding: 30px 0;
+        }
+        .grid {
+          gap: 24px;
+        }
+        header {
+          padding: 22px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../index.html">Cathedral <span>of</span> Sound</a>
+      <nav>
+        <a href="../index.html">Enter the nave</a
+        ><a href="../Cathedral-of-Sound.html" download>Save offline edition</a>
+      </nav>
+    </header>
+    <main>
+      <section>
+        <small>Recordings &amp; stills</small>
+        <h1>Listening room</h1>
+        <p>
+          All five pieces were recorded from the same synthesizer that shapes the cathedral. Begin at a low
+          volume. Headphones will bring out the changing direction of the harmonics.
+        </p>
+        <div class="grid duo">
+          <figure>
+            <video
+              src="revelations.mp4"
+              controls
+              playsinline
+              preload="none"
+              poster="revelation-1.jpg"
+            ></video>
+            <h3>Five Revelations</h3>
+            <figcaption>30 seconds · Six seconds from the summit of each piece, in menu order.</figcaption>
+          </figure>
+          <figure>
+            <video
+              src="transformation.mp4"
+              controls
+              playsinline
+              preload="none"
+              poster="transition-10.jpg"
+            ></video>
+            <h3>Choir into orbit</h3>
+            <figcaption>
+              20 seconds · A single change from Celestial Choir to Cosmic Drift while walking.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section>
+        <small>01 &nbsp; / &nbsp; Compositions</small>
+        <h2>The full cycles</h2>
+        <p>
+          Each three-minute recording begins in the Latent Field. The pictures show the same view at 02:08.
+          Select any still to see it at full resolution.
+        </p>
+        <div id="albums" class="grid"></div>
+      </section>
+      <section>
+        <small>02 &nbsp; / &nbsp; The nave</small>
+        <h2>Awakening</h2>
+        <div id="opening" class="grid duo"></div>
+      </section>
+      <section>
+        <small>03 &nbsp; / &nbsp; Exploration</small>
+        <h2>From the side passages</h2>
+        <div id="walks" class="grid"></div>
+      </section>
+      <section>
+        <small>04 &nbsp; / &nbsp; Celestial Choir</small>
+        <h2>Before and after the Crown</h2>
+        <div id="cycle" class="grid"></div>
+      </section>
+      <section>
+        <small>05 &nbsp; / &nbsp; Changing the score</small>
+        <h2>Twenty seconds between worlds</h2>
+        <div id="changes" class="grid duo"></div>
+      </section>
+    </main>
+    <footer>
+      <a href="../index.html">Enter the cathedral</a><a href="../BENCHMARK.md">Benchmark and methods</a>
+    </footer>
+    <script>
+      const plates = [
+        ['Celestial Choir', 'Twelve luminous petals gather around a shared pulse.'],
+        ['Primordial Resonance', 'Nested chambers send amber waves across the nave.'],
+        ['Crystal Harmonics', 'The moving facets settle into a suspended jewel.'],
+        ['Cosmic Drift', 'Five spirals meet a tilted field of orbits.'],
+        ['Sacred Organ', 'Layers of pointed arches unfold into a golden rose.'],
+        ['A walk through the choir', 'Pass the right pillar, turn around, then head beneath the Crown.'],
+      ];
+      const image = (file, name) =>
+        '<a href="' + file + '"><img loading="lazy" src="' + file + '" alt="' + name + '"></a>';
+      document.getElementById('albums').innerHTML = plates
+        .map(([name, desc], i) => {
+          const tour = i === 5;
+          return (
+            '<article>' +
+            image(tour ? 'pillar.jpg' : 'revelation-' + (i + 1) + '.jpg', name) +
+            '<small>' +
+            (tour ? 'Spatial study &nbsp; · &nbsp; 00:44' : '0' + (i + 1) + ' &nbsp; · &nbsp; 03:00') +
+            '</small><h3>' +
+            name +
+            '</h3><p>' +
+            desc +
+            '</p><audio aria-label="' +
+            name +
+            '" controls preload="none" src="' +
+            (tour ? 'walk' : 'score-' + (i + 1)) +
+            '.m4a"></audio></article>'
+          );
+        })
+        .join('');
+      function strip(id, items) {
+        document.getElementById(id).innerHTML = items
+          .map(
+            ([file, name]) =>
+              '<figure>' +
+              image(file.includes('.') ? file : file + '.jpg', name) +
+              '<figcaption>' +
+              name +
+              '</figcaption></figure>',
+          )
+          .join('');
+      }
+      strip('opening', [
+        ['opening.png', 'The opening view · 00:57'],
+        ['sound-experiences.png', 'Sound Experiences menu'],
+      ]);
+      strip('walks', [
+        ['pillar', 'Standing waves at the foot of the first pillar'],
+        ['canopy', 'Under the petal canopy'],
+        ['aisle', 'The organ’s right aisle'],
+        ['facet', 'The edge of a crystal column'],
+        ['orbit', 'Inside the orbital field'],
+        ['pressure', 'The rising pressure fronts'],
+      ]);
+      strip('cycle', [
+        ['first-light', 'Latent Field · 00:18'],
+        ['confluence', 'Confluence · 01:28'],
+        ['dissolution', 'Dissolution · 02:45'],
+      ]);
+      strip('changes', [
+        ['transition-05', 'Choir to Drift · 5 seconds'],
+        ['transition-10', 'Choir to Drift · 10 seconds'],
+        ['transition-15', 'Choir to Drift · 15 seconds'],
+        ['bronze-to-glass', 'Primordial to Crystal · 11 seconds'],
+      ]);
+      document.addEventListener(
+        'play',
+        (e) => {
+          for (const a of document.querySelectorAll('audio,video')) if (e.target !== a) a.pause();
+        },
+        true,
+      );
+    </script>
+  </body>
+</html>

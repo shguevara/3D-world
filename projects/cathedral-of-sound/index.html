@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070611">
+  <title>Cathedral of Sound</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 48 51" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M24 3 24 48M20 8C20 17 9 17 9 31c0 9 8 12 15 15 7-3 15-6 15-15C39 17 28 17 28 8M24 6C24 16 14 20 14 32C14 39 20 42 24 45C28 42 34 39 34 32C34 20 24 16 24 6"/>
+      <path d="M20 17C20 27 5 24 5 32C5 41 18 42 24 44C30 42 43 41 43 32C43 24 28 27 28 17M19 24v13M29 24v13M2 23v6M46 23v6M10 16v5M38 16v5"/>
+      <path fill="currentColor" stroke="none" d="m24 0 2 5-2 4-2-4zM24 17l1.8 13-1.8 11-1.8-11z"/>
+    </symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="m9.7 4 .6-2h3.4l.6 2 2.1.9 1.9-1 2.4 2.4-1 1.9.9 2.1 2 .6v3.3l-2 .6-.9 2.1 1 1.9-2.4 2.4-1.9-1-2.1.9-.6 2h-3.4l-.6-2-2.1-.9-1.9 1-2.4-2.4 1-1.9-.9-2.1-2-.6v-3.3l2-.6.9-2.1-1-1.9 2.4-2.4 1.9 1Z" transform="translate(.6 .1) scale(.95)"/><circle cx="12" cy="12" r="3.65"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M8 4v5H3M21 9h-5V4M3 15h5v5M21 15h-5v5"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol id="muted" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16.5 9.5l5 5m0-5-5 5"/></symbol>
+    <symbol id="caret" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+    <symbol id="mouse" viewBox="0 0 20 24"><rect x="3.2" y="1.8" width="13.6" height="20.4" rx="6.8"/><path d="M10 6v4"/></symbol>
+    <symbol id="return" viewBox="0 0 24 24"><path d="M4 10a8.5 8.5 0 1 1 .4 6M4 4v6h6"/></symbol>
+    <symbol id="hide" viewBox="0 0 24 24"><path d="m3 3 18 18M10 5.2c.7-.1 1.4-.2 2-.2 6 0 10 7 10 7s-.9 1.6-2.6 3.3M6.2 6.8C3.6 8.7 2 12 2 12s4 7 10 7c2 0 3.4-.6 5.1-1.7M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  </defs>
+</svg>
+<canvas id="world" aria-label="The cathedral. Walk with WASD and drag to look around. Press H to hide or show controls."></canvas>
+<div id="ui">
+  <header>
+    <div class="signature"><svg aria-hidden="true"><use href="#mark"/></svg><h1>Cathedral <span>of</span> Sound</h1></div>
+    <div class="tools">
+      <button id="audio" class="glass" title="Enable sound (M)" aria-label="Enable sound" aria-pressed="false"><span class="equalizer" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="audioLabel">Enable sound</span></button>
+      <button id="prefs" class="glass circle" aria-haspopup="true" aria-expanded="false" aria-controls="settings" title="Settings" aria-label="Settings"><svg class="icon"><use href="#gear"/></svg></button>
+      <button id="fullscreen" class="glass circle" aria-label="Enter fullscreen" title="Enter fullscreen (F)"><svg class="icon"><use href="#expand"/></svg></button>
+    </div>
+  </header>
+  <footer>
+    <button id="experiences" aria-expanded="false" aria-controls="library" aria-haspopup="true" title="Sound Experiences (E)">
+      <span id="sigil" aria-hidden="true"></span>
+      <span class="stack"><span class="eyebrow">Sound Experiences</span><span class="now"><span id="piece">Celestial Choir</span><svg class="icon"><use href="#caret"/></svg></span></span>
+    </button>
+    <div id="hints">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><b>Move</b></span>
+      <span><svg class="icon"><use href="#mouse"/></svg><b>Drag to look</b></span>
+      <button id="hideUI" aria-label="Hide interface"><kbd>H</kbd><b>Hide UI</b></button>
+    </div>
+    <div id="cycle">
+      <div class="row"><span id="stage" class="eyebrow">Awakening</span><span class="time"><span id="elapsed">00:57</span><span class="slash">/</span>03:00</span></div>
+      <div id="scrubber">
+        <div id="track"><div id="progress"></div><div id="markers"></div><div id="thumb"></div></div>
+        <input type="range" id="seek" aria-label="Cycle position" min="0" max="179.9" value="57" step="0.1">
+        <span id="peek"></span>
+      </div>
+    </div>
+  </footer>
+  <section class="panel" id="library" aria-label="Sound Experiences" hidden>
+    <div class="panelHead"><h2>Sound Experiences</h2><button class="dismiss" aria-label="Close sound experiences"><svg class="icon"><use href="#close"/></svg></button></div>
+    <div id="pieces"></div>
+    <div class="rule"></div>
+    <button class="row option" role="switch" aria-checked="false" id="auto"><span>Continuous Journey</span><i class="switch"></i></button>
+  </section>
+  <section class="panel" id="settings" aria-label="Settings" hidden>
+    <div class="panelHead"><h2>Settings</h2><button class="dismiss" aria-label="Close settings"><svg class="icon"><use href="#close"/></svg></button></div>
+    <div class="row volume"><button id="speakerButton" aria-label="Enable sound"><svg class="icon"><use href="#muted"/></svg></button><label for="volume">Volume</label><input type="range" min="0" max="100" value="57" id="volume"><output for="volume">57%</output></div>
+    <div class="rule"></div>
+    <div class="option">Graphics quality</div>
+    <div id="quality" role="group" aria-label="Graphics quality"><button aria-pressed="true">Auto</button><button>Low</button><button>Balanced</button><button>High</button></div>
+    <button class="row option" role="switch" aria-checked="false" id="reduced"><span>Reduced motion</span><i class="switch"></i></button>
+    <button class="row option" role="switch" aria-checked="false" id="cinema"><span>Cinematic view</span><i class="switch"></i></button>
+    <div class="rule"></div>
+    <button class="row option" id="reset"><svg class="icon"><use href="#return"/></svg><span>Reset view</span><kbd>R</kbd></button>
+    <button class="row option" id="hideAll"><svg class="icon"><use href="#hide"/></svg><span>Hide interface</span><kbd>H</kbd></button>
+  </section>
+</div>
+<div id="notice" role="status"></div>
+<div id="fault" role="alert" hidden></div>
+<script src="src/resonance.js"></script>
+<script src="src/architecture.js"></script>
+<script src="src/shaders.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/sound.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
