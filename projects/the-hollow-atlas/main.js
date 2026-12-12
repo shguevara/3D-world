@@ -1,3 +1,4 @@
+import {coast,dynamics,impact,splitVelocity} from './contact'
 import {bestiary} from './bestiary'
 import {castOff,manifest,remember,sail} from './voyages'
 import {makeHours,lightWorld} from './hours'
@@ -83,7 +84,11 @@ function setBoat(boat,point,normal,forward,scale,dt){
   player&&crossing?0:1,player?steer*speed/12:0)
  boat.position.copy(point).addScaledVector(normal,heave+.022)
  basis(boat,right,normal,forward.clone().negate())
- boat.rotateZ(roll);boat.rotateX(pitch);boat.scale.setScalar(scale)
+ const hit=boat.userData.body
+ const decay=Math.exp(-1.45*hit.age)
+ boat.rotateZ(roll+hit.heel*decay*Math.sin(hit.age*6.7))
+ boat.rotateX(pitch+hit.trim*decay*Math.sin(hit.age*5.3))
+ boat.scale.setScalar(scale)
 }
 class Wake{
  constructor(count,color,opacity){
@@ -188,10 +193,17 @@ function makeFleet(){
   const helm=bridge(boat);helm.visible=false
   fleet.push({...v,boat,wheel:helm,wake:foams(),track:new Wake(12000,0xffdfab,.75)})
  }
+ for(const v of fleet){
+  v.boat.userData.body=dynamics(v)
+  v.body.owner=v
+ }
  quays=ports.map(waterfront)
  takeCommand(fleet[0])
 }
 function takeCommand(v){
+ if(v.course){
+  remember(v,v.course);remember(v,v.pose);v.course=null
+ }
  captain=v;hero=v.boat;wheel=v.wheel;history=v.track
  history.split=true;v.reply=0;wheel.visible=true
  $('#liner').textContent='S.S. '+v.spec.name
@@ -219,7 +231,7 @@ function embark(v){
  // Hull, wheel, whistle and route stay with each vessel. Never draw a
  // wake across the gap when a player transfers to another ship.
  captain.pose={i:sea,n:n.clone(),p:p.clone(),f:f.clone(),up:up.clone(),fold:false}
- captain.delay=8
+ captain.delay=8;captain.velocity=0;captain.body.drift.setScalar(0);captain.body.spin=0
  captain.wheel.rotation.z=0;captain.wheel.visible=false
  takeCommand(v)
  sea=v.pose.i;n=v.pose.n.clone();f=v.pose.f.clone();up=v.pose.up.clone();p=v.pose.p.clone()
@@ -232,17 +244,98 @@ function closest(){
  const choices=fleet.filter(v=>v!==captain&&v.pose.i===sea&&!v.pose.fold&&v.pose.p.distanceTo(p)<14)
  return choices.sort((a,b)=>a.pose.p.distanceTo(p)-b.pose.p.distanceTo(p))[0]
 }
-function updateFleet(t,dt){
- exchange-=dt
- for(const v of fleet){
-  if(v===captain)continue
-  // Hold outside an occupied berth. A departing vessel has priority.
+// Current and impulse displacements stay on the same sheet of water.
+function offset(pose,delta){
+ const next=pose.p.clone().add(delta).normalize(),i=pose.i
+ if(height(i,next)>.04||seams.some(c=>next.dot(c)>Math.cos(lip)))return false
+ const point=next.clone().multiplyScalar(R[i])
+ for(const port of ports){
+  if(port.i!==i||next.distanceTo(port.n)>.086)continue
+  const q=port.p.worldToLocal(point.clone())
+  if(q.z<3.5||q.z<5.1&&(Math.abs(q.x-3.35)<.98||Math.abs(q.x+3.8)<.98))return false
+ }
+ pose.n=next;pose.p=point;pose.up=next.clone().multiplyScalar(i?-1:1)
+ pose.f=tangent(next,pose.f)
+ return true
+}
+function shift(body,delta){
+ const v=body.owner
+ if(v!==captain&&!v.course){
+  v.course={...v.pose,f:v.pose.f.clone()}
+  v.cruise=v.velocity
+  v.recover=0
+ }
+ return offset(body.pose,delta)
+}
+function pilot(v,dt){
+ if(!v.course){
   const remaining=v.sign===1?v.length-v.at:v.at
   const berth=v.route[v.sign===1?v.route.length-1:0].p
   const hold=!v.log.length&&!v.wait&&remaining>6&&remaining<9&&fleet.some(other=>
    other!==v&&berth.distanceTo(other===captain?p:other.pose.p)<2.8)
   if(hold)v.velocity=0
   else sail(v,dt,signal)
+  return
+ }
+ const hull=v.pose,b=v.body
+ coast(b,dt)
+ v.recover+=dt
+ const resume=smooth(v.recover,1.2,4.2)
+ const speed=v.velocity*Math.exp(-.87*dt)
+ // Move the timetable separately from the hull until it can rejoin.
+ v.pose=v.course;v.velocity=v.cruise
+ if(resume&&!v.course.fold)sail(v,dt*resume,signal)
+ v.course=v.pose;v.cruise=v.velocity
+ v.pose=hull
+ const target=v.course
+ const angle=Math.atan2(V().crossVectors(hull.f,target.f).dot(hull.up),hull.f.dot(target.f))
+ hull.f.applyAxisAngle(hull.up,dt*(b.spin+resume*clamp(angle*2,-1,1)))
+ const delta=target.p.clone().sub(hull.p).multiplyScalar(1.36).addScaledVector(target.f,v.cruise).clampLength(0,v.spec.pace+1.7)
+ const motion=hull.f.clone().multiplyScalar(speed).add(b.drift).lerp(delta,resume)
+ if(!offset(hull,motion.clone().multiplyScalar(dt)))motion.setScalar(0)
+ v.velocity=motion.dot(hull.f)
+ if(resume===1&&hull.p.distanceTo(target.p)<.22&&Math.abs(angle)<.13){
+  v.pose=target;v.course=null;v.velocity=v.cruise
+  b.drift.setScalar(0);b.spin=0
+ }
+}
+function simulate(dt){
+ const body=captain.body
+ if(playing){
+  coast(body,dt)
+  advance(dt)
+ }
+ for(const v of fleet)if(v!==captain)pilot(v,dt)
+ if(!playing)return
+ const own={i:sea,n,p,f,up,fold:!!crossing}
+ const bodies=fleet.map(v=>{
+  if(v===captain)return dynamics({body,spec:v.spec,pose:own,velocity:speed})
+  return dynamics(v,.9)
+ })
+ for(let j=0;j<bodies.length;j++)for(let k=0;k<j;k++){
+  const a=bodies[j],b=bodies[k]
+  const closing=impact(a,b,shift)
+  if(closing>.22){
+   for(const other of [a,b])if(other.owner!==captain)other.owner.recover=0
+   const delta=a.pose.p.clone().sub(p),dist=delta.length()
+   if(audio?.state==='running'&&dist<32&&a.pose.i===sea&&clock.value>(a.nextSound??0)){
+    const pan=delta.normalize().dot(V(1,0,0).applyQuaternion(camera.quaternion))
+    soundscape.collision(pan,Math.min(1,closing/7)*(1-smooth(dist,5,32)))
+    a.nextSound=clock.value+.54
+   }
+  }
+ }
+ for(const v of fleet)if(v!==captain&&v.course)v.velocity=splitVelocity(v.body)
+ if(!crossing){
+  speed=splitVelocity(body)
+  if(Math.abs(speed)<.001)speed=0
+  n=own.n;p=own.p;up=own.up;f=own.f
+ }
+}
+function updateFleet(t,dt){
+ exchange-=dt
+ for(const v of fleet){
+  if(v===captain)continue
   if(v.reply&&v.reply<t){v.reply=0;signal(v,'reply')}
   const {p:point,up:normal,f:dir,fold}=v.pose
   const scale=1.78-blend*.88
@@ -258,7 +351,9 @@ function turn(a){f.applyAxisAngle(up,-a).normalize()}
 function advance(dt){
  const held=k=>keys[k]?1:0
  const gas=held('KeyW')-held('KeyS')
- if(gas)speed=clamp(speed+gas*dt*7,-4,12)
+ const hit=captain.body
+ if(hit.shock>.002)speed*=Math.exp(-1.65*hit.shock*dt)
+ if(gas)speed=clamp(speed+gas*dt*7*(1-hit.shock)**2,-4,12)
  steer=mix(steer,held('KeyD')-held('KeyA'),1-Math.exp(-8*dt))
  if(crossing){
   const c=crossing
@@ -276,7 +371,12 @@ function advance(dt){
   }
  }else{
   up.copy(n).multiplyScalar(sea?-1:1)
-  turn(steer*1.42*dt)
+  turn((steer*1.42*(1-hit.shock*.84)-hit.spin)*dt)
+  if(hit.drift.lengthSq()>.000001){
+   const pose={i:sea,n,p:n.clone().multiplyScalar(R[sea]),up,f}
+   if(offset(pose,hit.drift.clone().multiplyScalar(dt))){n=pose.n;f=pose.f}
+   else hit.drift.setScalar(0)
+  }
   const next=n.clone().addScaledVector(f,speed*dt/R[sea]).normalize()
   const ahead=next.clone().addScaledVector(f,Math.sign(speed)*.015).normalize()
   const pier=ports.some(port=>{
@@ -296,11 +396,11 @@ function advance(dt){
    break
   }
  }
- if(speed||crossing){
+ if(speed||crossing||hit.drift.lengthSq()>.0001){
   if(!captain.log.length)remember(captain,captain.pose)
   remember(captain,{i:sea,n,p,f,up,fold:!!crossing})
+  history.add(p,up,.26,.05+smooth(zoom,.2,.88)*.25)
  }
- if(speed||crossing)history.add(p,up,.26,.05+smooth(zoom,.2,.88)*.25)
 }
 function positionCamera(dt){
  const portrait=W<=H,aspect=W/H
@@ -529,8 +629,9 @@ function frame(time){
   clock.value+=dt
   blend=clamp(blend+dt*(playing?.52:-.75),0,1)
   tips-=dt
-  if(playing)for(let j=0;j<4;j++)advance(dt/4)
-  else if(!started){up.copy(n);p.copy(n).multiplyScalar(100)}
+  const steps=Math.max(1,Math.ceil(dt*90))
+  for(let j=0;j<steps;j++)simulate(dt/steps)
+  if(!started){up.copy(n);p.copy(n).multiplyScalar(100)}
   const scale=2.15-1.15*smooth(blend,.15,.9)+smooth(zoom,.55,1)*blend*.82
   vessel.shipPosition.value.copy(p)
   vessel.shipHeading.value.copy(f).multiplyScalar(speed<0?-1:1)

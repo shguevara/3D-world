@@ -2,6 +2,10 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 1.4 · Vapor e inercia
+
+El silbato de **F** simula la entrada de vapor, la resonancia de las campanas y el eco. En ambos mares se calcula el contacto entre los contornos de los cascos. El impacto transmite impulso y giro, y el agua amortigua la deriva, el cabeceo y la escora. Los pilotos automáticos recuperan la marcha de forma gradual. Durante la curva de un pliegue, la corriente guía a los barcos y suspende el contacto.
+
 ## 1.3 · The Other Voyagers
 
 Hay siete barcos y cinco puertos. Tocá un barco en movimiento en el globo de la portada o navegá a su lado y pulsá **B**. El cartel de embarque muestra la carga y el destino. Al cambiar de barco, el capitán anterior desanda tu recorrido para volver a su ruta. Cada barco conserva la estela que dibujaste con él durante la sesión.
@@ -60,6 +64,7 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run portable` genera `The Hollow Atlas.html` con los recursos integrados para jugar sin conexión.
 - `npm test` ejecuta una travesía con Playwright. Dejá `npm run dev` activo en otra terminal. La prueba usa Chromium en `/usr/bin/chromium` y guarda capturas en `/tmp`.
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
+- `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
 

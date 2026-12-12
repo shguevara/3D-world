@@ -1,3 +1,4 @@
+import {outline} from './contact'
 import * as T from 'three'
 import {decorations,V,PI,Y,group,mesh,box,rod,line,ball,glow,batch,brass,dark,paper,hot,gold,matte,flat,globe,tangent,east,basis,height,R,canvasTex} from './atlas'
 
@@ -8,7 +9,6 @@ export function ship(parent,spec){
 
  const p=group(parent)
  // Bow faces local -Z. Portlights, deck rails, raked funnels and wire stays.
- const outline=[[-.42,1.52],[-.56,.98],[-.56,-.94],[-.38,-1.56],[0,-2.08],[.38,-1.56],[.56,-.94],[.56,.98],[.42,1.52],[0,1.74]]
  function hull(y,d,s,m){
   const profile=new T.Shape(outline.map(([x,z])=>new T.Vector2(x*s,z*s)))
   let geo=new T.ExtrudeGeometry(profile,{depth:d,bevelEnabled:false})

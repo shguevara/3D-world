@@ -182,23 +182,45 @@ export function createSound(ctx){
   })
   glints.forEach(({vol},i)=>glide(vol,.014*(1+.56*Math.sin(.39*t+i*2))/(1+.44*i)))
  }
- // Each whistle has a tuned steam chord and its own breath envelope.
+ // Steam rises before the lips lock onto the resonant modes of the bells.
+ // Shared pressure fluctuations, different attacks and a falling release.
+ const whistles=new Map()
  function whistle(note,pan,level,short=false){
-  const t=ctx.currentTime,duration=short?.42:1.17
-  const out=stereo(cabin,pan),voice=gain(out)
-  voice.gain.setValueAtTime(0,t)
-  voice.gain.linearRampToValueAtTime(.088*level,t+.086)
-  voice.gain.setTargetAtTime(.061*level,t+.11,.12)
-  voice.gain.setTargetAtTime(0,t+duration,.13)
-  for(const [ratio,amplitude] of [[1,1],[1.493,.48],[2.009,.29],[3.012,.12],[4.01,.065]]){
-   const o=ctx.createOscillator()
-   o.frequency.setValueAtTime(note*ratio*.91,t)
-   o.frequency.setTargetAtTime(note*ratio,t,.052)
-   o.frequency.setTargetAtTime(note*ratio*.94,t+duration,.15)
-   o.connect(gain(voice,amplitude))
-   o.start(t);o.stop(t+duration+.91)
+  const key=note+(short?'s':'l')
+  if(!whistles.has(key)){
+   const hold=short?.49:1.45
+   const bells=[[1,.23,.074],[2.006,.74,.032],[2.997,.37,.065],[4.013,.19,.095]]
+   const phases=bells.map(()=>0)
+   let flutter=0,low=0,high=0
+   const sample=buffer(hold+.72,t=>{
+    const white=rand(-1,1)
+    low+=.063*(white-low);high+=.42*(white-high)
+    flutter+=.004*(white-flutter)
+    const release=Math.max(0,t-hold)
+    const pressure=(1-Math.exp(-22*t))*Math.exp(-5*release)
+    const pitch=1-.17*Math.exp(-23*t)-.085*(1-Math.exp(-9*release))+.003*Math.sin(29*t)+.041*flutter
+    let result=0
+    for(let k=0;k<bells.length;k++){
+     const [ratio,amp,start]=bells[k]
+     phases[k]+=tau*note*ratio*(pitch+.0017*Math.sin(t*(18+k*3)))/ctx.sampleRate
+     const phase=phases[k],rise=1-Math.exp(-Math.max(0,t-start)*26)
+     result+=amp*rise*(Math.sin(phase)+.29*pressure*Math.sin(2*phase)+.19*Math.sin(3*phase)+.07*Math.sin(5*phase))
+    }
+    const jet=(high-low)*(.29+.82*Math.exp(-17*t)+.33*Math.exp(-90*(t-hold)**2))
+    return pressure*(jet+.71*Math.tanh(result*(1.5+flutter))*(1+flutter))
+   })
+   whistles.set(key,sample)
   }
-  play(fibres,out,0,.026*level,1.74)
+  const clip=whistles.get(key)
+  play(clip,cabin,pan,.36*level)
+  play(clip,cabin,-pan*.55,.057*level,.998,.29)
+  play(clip,cabin,pan*.4,.024*level,.994,.61)
+ }
+ function collision(pan,level){
+  play(piston,cabin,pan,level*.87,.76)
+  play(wood,cabin,pan,level*.54,.88,.025)
+  play(pick(planks),cabin,pan,level*.76,.73,.068)
+  play(fibres,cabin,pan,level*.14,.78,.09)
  }
  function breathing(pan,level){
   const wash=ctx.createBiquadFilter()
@@ -212,5 +234,5 @@ export function createSound(ctx){
   g.gain.setTargetAtTime(0,t+.26,.42)
   b.start(t);b.stop(t+2.6)
  }
- return {update,whistle,breathing}
+ return {update,whistle,breathing,collision}
 }
