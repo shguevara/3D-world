@@ -1,13 +1,11 @@
 import {Vector3} from 'three'
 
-// The waterline used by both the shipwright and the contact solver.
-export const outline=[[-.42,1.52],[-.56,.98],[-.56,-.94],[-.38,-1.56],[0,-2.08],[.38,-1.56],[.56,-.94],[.56,.98],[.42,1.52],[0,1.74]]
 const vec=()=>new Vector3()
 const cross=(a,b)=>vec().crossVectors(a,b)
 function footprint(body,origin,up){
  const {p,f}=body.pose
  const side=cross(f,up).normalize(),offset=p.clone().sub(origin)
- return outline.map(([x,z])=>offset.clone().addScaledVector(side,x*body.scale).addScaledVector(f,-z*body.scale))
+ return body.hull.outline.map(([x,z])=>offset.clone().addScaledVector(side,x*body.scale).addScaledVector(f,-z*body.scale))
 }
 function interval(vertices,axis){
  const d=vertices.map(v=>v.dot(axis))
@@ -47,17 +45,18 @@ function contact(a,b,up){
 }
 
 export function dynamics(v,scale=1){
- const mass=.68+v.spec.pipes*.18
+ const hull=v.spec.hull
  v.body??={drift:vec(),spin:0,shock:0,heel:0,trim:0,age:0}
  const b=v.body
  b.pose=v.pose;b.scale=scale
- b.inv=1/mass;b.inertia=1/(mass*1.29)
+ b.hull=hull;b.inv=1/hull.mass;b.inertia=1/(hull.inertia*scale*scale)
  b.velocity=v.pose.f.clone().multiplyScalar(v.velocity).add(b.drift)
  return b
 }
 
 export function impact(a,b,shift){
- if(a.pose.p.distanceToSquared(b.pose.p)>18||a.pose.i!==b.pose.i||a.pose.fold||b.pose.fold)return 0
+ const reach=(a.hull.half+.11)*a.scale+(b.hull.half+.11)*b.scale
+ if(a.pose.p.distanceToSquared(b.pose.p)>reach*reach||a.pose.i!==b.pose.i||a.pose.fold||b.pose.fold)return 0
  const up=a.pose.up.clone().add(b.pose.up).normalize()
  const hit=contact(a,b,up)
  if(!hit)return 0

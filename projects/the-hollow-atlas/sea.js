@@ -21,13 +21,14 @@ function sample(point, time) {
 export function floatHull(boat,point,right,forward,time,dt,weight,turn){
   const h=sample(point,time)
   const at=(axis,length)=>sample(point.clone().addScaledVector(axis,length),time)
-  const bow=at(forward,1.55),stern=at(forward,-1.55)
-  const port=at(right,-.58),starboard=at(right,.58)
+  const {half,width,mass}=boat.userData.hull,span=half*.81
+  const bow=at(forward,span),stern=at(forward,-span)
+  const port=at(right,-width),starboard=at(right,width)
   const target=[weight*(2*h+bow+stern+port+starboard)/6,
-    weight*(bow-stern)/3.1,weight*(starboard-port)/1.16+turn*.062]
+    weight*(bow-stern)/(2*span),weight*(starboard-port)/(2*width)+turn*.062]
   const motion=boat.userData.motion??={values:target.slice(),rates:[0,0,0]}
   for(let i=0;i<3;i++){
-    const omega=[18,11,8][i]
+    const omega=[18,11,8][i]/Math.sqrt(mass)
     const delta=motion.values[i]-target[i]
     const a=motion.rates[i]+delta*omega
     const decay=Math.exp(-omega*dt)
@@ -39,7 +40,8 @@ export function floatHull(boat,point,right,forward,time,dt,weight,turn){
 
 export const engravingGLSL=`
 uniform sampler2D terrain;
-uniform vec3 shipPosition, shipHeading;
+uniform vec4 waterline;
+uniform vec3 shipPosition, shipHeading, shipAxis;
 uniform float vesselSpeed;
 
 // Thin lines with screen-space antialiasing. Reduce the contrast of strokes

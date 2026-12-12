@@ -1,24 +1,30 @@
+import {hulls} from './hulls.js'
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
 import {writeFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {impact,dynamics} from './contact.js'
 
-function hull(x,z,angle,v){
+function hull(x,z,angle,v,design=hulls.Aster){
  const pose={p:new Vector3(x,100,z),up:new Vector3(0,1,0),f:new Vector3(Math.sin(angle),0,Math.cos(angle)),i:0}
- return dynamics({pose,velocity:v,spec:{pipes:2}})
+ return dynamics({pose,velocity:v,spec:{hull:design}})
 }
 const separate=(body,d)=>{body.pose.p.add(d);return true}
-const a=hull(0,0,0,8),b=hull(0,4.1,Math.PI,3)
+const a=hull(0,0,0,8),b=hull(0,4.59,Math.PI,3)
 assert.ok(impact(a,b,separate)>10)
 assert.ok(a.velocity.length()<3&&b.velocity.length()<3.1)
 assert.ok(Math.abs(a.velocity.z+b.velocity.z-5)<.001)
 assert.ok(a.trim*b.trim>0)
 assert.equal(impact(a,b,separate),0)
-const c=hull(0,0,0,6),d=hull(.9,2.55,Math.PI/2,2)
+const c=hull(0,0,0,6),d=hull(1,2.84,Math.PI/2,2)
 assert.ok(impact(c,d,separate)>4)
 assert.ok(Math.abs(d.spin)>.2&&Math.abs(d.heel)>.08)
 assert.equal(impact(hull(0,0,0,12),hull(1.2,0,0,2),separate),0)
+// Longer bows and projecting wheels must make contact before the old hull would.
+const vesper=hull(0,0,0,5,hulls.Vesper)
+assert.ok(impact(vesper,hull(0,5.04,Math.PI,0),separate)>0)
+assert.ok(impact(hull(0,0,0,0,hulls.Linnet),hull(1.31,0,-.001,2),separate)>0)
+assert.ok(hulls.Petrel.turn>hulls.Aster.turn&&hulls.Aster.turn>hulls.Vesper.turn)
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--enable-unsafe-swiftshader']})
 try{
  const page=await browser.newPage()

@@ -75,6 +75,7 @@ const data=[],terrain=[]
 export const maps=[]
 export const vessel={
  beast:{value:V()},axis:{value:V()},ripple:{value:0},
+ waterline:{value:new T.Vector4()},shipAxis:{value:V()},
  shipPosition:{value:V()},shipHeading:{value:V()},vesselSpeed:{value:0}
 }
 export function height(i,n){
@@ -140,6 +141,19 @@ void main(){
   c+=vec3(.61,.49,.33)*ripple*smoothstep(.76,1.,crest)*(1.-smoothstep(.81,1.65,r));
  }
  c=patina(c,n,eye,d,sea,seam,.5*a);
+ if(sea>.5 && d<26. && distance(base,shipPosition)<6.){
+  vec3 delta=base-shipPosition;
+  float along=-dot(delta,shipAxis)/waterline.x;
+  float across=abs(dot(delta,cross(n,shipAxis)));
+  float u=min(abs(along),1.);
+  float beam=along<0.?1.-pow(u,waterline.z):sqrt(max(0.,1.-(1.-waterline.w*waterline.w)*pow(u,4.)));
+  float gap=length(vec2(max(0.,across-beam*waterline.y),max(0.,abs(along)-1.)*waterline.x));
+  float ink=sin(gap*43.+1.13*a-time*3.4);
+  float wash=smoothstep(.55,.98,ink)*(1.-smoothstep(.02,.24,gap));
+  float nearHull=1.-smoothstep(16.,26.,d);
+  c*=1.-.58*(1.-smoothstep(.015,.38,gap))*nearHull;
+  c+=vec3(.91,.81,.59)*wash*nearHull*(.27+.56*vesselSpeed)*smoothstep(-.7,.88,a);
+ }
  gl_FragColor=vec4(c,1.);
 }`
 function surface(parent,i){

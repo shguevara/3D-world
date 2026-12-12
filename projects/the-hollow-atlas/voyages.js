@@ -1,23 +1,24 @@
+import {hulls} from './hulls.js'
 import {V,PI,D,R,globe,tangent,roll,lip,seams,east} from './atlas'
 
 // Coordinates on the copperplate, with a bearing around the seam for
 // each passage. Berths use the actual local axes of each harbour.
 export const manifest=[
- {name:'Aster', paint:0xa4321d,signal:0xffbc57,pipes:2,note:141,pace:3.25,
+ {name:'Aster',signal:0xffbc57,pipes:2,note:141,pace:3.25,
   cargo:'Letters',from:0,to:1,way:[[-11,2],[-8,-5],[1,-8],[10,-6]]},
- {name:'Petrel',paint:0x176163,signal:0x72f9ed,pipes:1,note:195,pace:2.6,
+ {name:'Petrel',signal:0x72f9ed,pipes:1,note:195,pace:2.6,
   cargo:'Tea',from:0,to:3,way:[[-8,4],[-2,-2],[6,1],205,[12,5],[8,7]]},
- {name:'Vesper',paint:0xa65318,signal:0xff973f,pipes:3,note:110,pace:3.6,
+ {name:'Vesper',signal:0xff973f,pipes:3,note:110,pace:3.6,
   cargo:'Copper',from:1,to:4,way:[[18,-7],[24,-4],267,[20,-5],[2,-11],[-10,-7]]},
- {name:'Linnet',paint:0x354985,signal:0x8abaff,pipes:2,note:166,pace:2.8,
+ {name:'Linnet',signal:0x8abaff,pipes:2,note:166,pace:2.8,
   cargo:'Porcelain',from:2,to:1,way:[[-31,-18],[-19,-24],[-6,-23],[3,-15],[9,-10]]},
- {name:'Boreal',paint:0x416644,signal:0xb7f786,pipes:1,note:126,pace:2.75,
+ {name:'Boreal',signal:0xb7f786,pipes:1,note:126,pace:2.75,
   cargo:'Timber',from:2,to:0,way:[[-27,-8],[-17,-6],[-11,1]]},
- {name:'Saffron',paint:0x983451,signal:0xff7092,pipes:3,note:153,pace:3.05,
+ {name:'Saffron',signal:0xff7092,pipes:3,note:153,pace:3.05,
   cargo:'Silk',from:3,to:0,way:[[11,10],[14,18],149,[10,25],[-1,21],[-2,10],[-8,6]]},
- {name:'Ondine',paint:0x4c3066,signal:0xcbb1ff,pipes:2,note:220,pace:2.3,
+ {name:'Ondine',signal:0xcbb1ff,pipes:2,note:220,pace:2.3,
   cargo:'Glass',from:4,to:3,way:[[-9,-2],[0,-3],[6,3],[8,7]]}
-]
+].map(spec=>({...spec,hull:hulls[spec.name]}))
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(v,b))
 function water(i,n){
@@ -27,7 +28,8 @@ function route(spec,ports,id){
  const from=ports[spec.from],to=ports[spec.to]
  const berth=(port,z)=>port.p.localToWorld(V(id%2?1.65:-1.76,0,z)).normalize()
  let i=from.i
- const nodes=[water(i,berth(from,5.45))]
+ const mooring=3.76+spec.hull.half*.9
+ const nodes=[water(i,berth(from,mooring))]
  const leg=end=>{
   const start=nodes.at(-1).n,steps=Math.ceil(start.angleTo(end)*R[i]*3.2)
   for(let k=1;k<=steps;k++)nodes.push(water(i,start.clone().lerp(end,k/steps).normalize()))
@@ -47,7 +49,7 @@ function route(spec,ports,id){
   leg(edge(lip+.056))
  }
  if(i!==to.i)throw Error('Wrong chart for '+spec.name)
- leg(berth(to,9));leg(berth(to,5.45))
+ leg(berth(to,9));leg(berth(to,mooring))
  nodes.forEach((a,k)=>{
   a.distance=k?nodes[k-1].distance+a.p.distanceTo(nodes[k-1].p):0
   a.f=tangent(a.up,nodes[Math.min(k+6,nodes.length-1)].p.clone().sub(nodes[Math.max(0,k-6)].p))

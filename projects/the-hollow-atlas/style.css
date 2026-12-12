@@ -167,3 +167,8 @@ kbd:not(kbd+kbd){margin-left:10px}
  #ashore:not([hidden])+#board{bottom:203px}
  #entries{max-height:160px}
 }
+#liner{display:flex;align-items:center;padding:4px 0;text-shadow:inherit}
+#liner:after{content:'◇';font:15px/12px serif;margin-left:5px;color:#efca84}
+#liner[aria-pressed=true]:after{content:'◆'}
+.walking #liner{pointer-events:none}
+.walking #liner:after{display:none}

@@ -33,7 +33,7 @@
 <div id="hud">
 <button id="home" class="round" title="Return to title" aria-label="Return to title"><svg viewBox="0 0 24 24"><path d="M20 12H4m7 -7 -7 7 7 7"/></svg></button>
 <div id="bearing"><span></span><strong></strong><span></span></div>
-<div id="info"><div id="sea"></div><div id="coords"></div><div id="liner"></div></div>
+<div id="info"><div id="sea"></div><div id="coords"></div><button id="liner" title="Inspect vessel (V)" aria-pressed="false"></button></div>
 <div id="dial"><svg viewBox="-78 -78 156 156"></svg></div>
 <div id="sail">
 <div class="throttle"><button data-key="KeyW" aria-label="Ahead">▲</button><div id="speed"></div><button data-key="KeyS" aria-label="Astern">▼</button></div>
@@ -68,12 +68,13 @@
 <button id="close" aria-label="Close guide">×</button>
 <svg viewBox="-13 -13 26 26" class="helm"><use href="#wheel"/></svg>
 <h2>Sailing guide</h2>
-<p>Set your speed and let the liner run. Turn even at rest, or go astern to back out of a cove.</p>
+<p>Tap the ship name and drag to inspect your vessel. Tap again to return. Set your speed and let the liner run. Turn even at rest, or go astern to back out of a cove.</p>
 <dl>
 <dt>W / S &nbsp; or &nbsp; ↑ / ↓</dt><dd>Ahead / astern</dd>
 <dt>A / D &nbsp; or &nbsp; ← / →</dt><dd>Port / starboard</dd>
 <dt>Space</dt><dd>Anchor / resume</dd>
 <dt>C &nbsp; or &nbsp; globe button</dt><dd>Change view</dd>
+<dt>V &nbsp; or &nbsp; ship name</dt><dd>Inspect your vessel</dd>
 <dt>1</dt><dd>At the helm</dd>
 <dt>M</dt><dd>Toggle sound</dd>
 <dt>Scroll / pinch</dt><dd>Zoom</dd>

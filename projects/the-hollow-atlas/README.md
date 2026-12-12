@@ -2,6 +2,22 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
+## 2.1 · The Shipwright
+
+Pulsá **V** o tocá el nombre de tu barco para verlo de cerca mientras navegás. Arrastrá para recorrerlo con la cámara y usá la rueda o el gesto de pinza para acercarte. **H** oculta los instrumentos. Volvé con **V** o pasá directo al timón con **1**.
+
+Cada barco tiene un casco propio. La eslora, la manga y la masa influyen en la maniobra, el balanceo y los choques. Buscá las juntas de las cubiertas de teca, los remaches del casco, los botes salvavidas y los ojos de buey con aros de bronce.
+
+| Barco | Detalle distintivo |
+| --- | --- |
+| Aster | Dos chimeneas rojas y casco azul tinta |
+| Petrel | Proa alta, casco corto y vela recogida |
+| Vesper | Tres pisos de galerías y el casco más largo |
+| Linnet | Ruedas de paletas que giran con la marcha |
+| Boreal | Grúa y cargamento de madera |
+| Saffron | Toldo de rayas sobre la cubierta de popa |
+| Ondine | Salón de popa con cúpula de vidrio violeta |
+
 ## 2.0.2 · El sol interior
 
 La luz del mar interior nace en el centro del globo. Los pliegues proyectan sombras locales, independientes del rumbo y del zoom.
@@ -64,6 +80,7 @@ Abrí [localhost:3000](http://localhost:3000/) en un navegador con WebGL 2 y ele
 | Embarcar en un barco cercano | B |
 | Hacer sonar el silbato | F |
 | Ir al timón | 1 |
+| Ver el barco de cerca o volver | V o tocar su nombre |
 | Desembarcar o regresar al barco | E |
 | Abrir o cerrar el diario | J |
 | Caminar por la pasarela | W / S |
@@ -86,6 +103,7 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run test:shadows` mide las sombras sobre la rosa interior con distintas posiciones, alturas de cámara y horas, con y sin un obstáculo local.
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
+- `npm run test:shipyard` comprueba el encuadre de los siete barcos, la rotación de las paletas y el cambio de cámara. Guarda capturas de las cubiertas, el timón y la vista móvil.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
 - `npm run test:shore` comprueba la separación entre las letras y la pasarela, recorre los cinco accesos de ida y vuelta y verifica el diario después de recargar.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
@@ -102,7 +120,9 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `hours.js` controla los ciclos de luz, los haces de los faros, las sombras y los bancos de niebla.
 - `sound.js` sintetiza y mezcla el ambiente, los mecanismos y las resonancias con Web Audio.
 - `atlas.js` dibuja las superficies, las letras en relieve y los pasos entre mapas.
-- `miniatures.js` construye los barcos, el timón, los puertos y los molinos.
+- `hulls.js` define las formas y propiedades físicas de los cascos.
+- `shipyard.js` construye los barcos y `finishes.js` genera sus materiales y texturas.
+- `miniatures.js` construye el timón, los puertos y los molinos.
 - `index.html` y `style.css` definen la interfaz.
 - `world.json`, `letters.json` y `public/` contienen los datos y recursos necesarios para jugar.
 
