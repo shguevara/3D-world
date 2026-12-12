@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<meta name="theme-color" content="#090d11">
+<title>The Journey of a Tick</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='10' fill='%23090d11'/%3E%3Cpath stroke='%23f6cc89' stroke-width='2' d='M5 37L18 10M16 37L29 10M27 37L40 10'/%3E%3C/svg%3E">
+</head>
+<body>
+<header>
+ <div class="mast"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span>The Journey of a Tick</span><em>How does a spring keep time?</em></div>
+ <div class="utilities">
+  <button data-modal="evidence" aria-label="Evidence"><i data-icon="Info"></i><span>Evidence</span></button>
+  <button data-modal="glossary" aria-label="Glossary"><i data-icon="BookOpen"></i><span>Glossary</span></button>
+  <button data-modal="settings" aria-label="Settings"><i data-icon="Settings"></i><span>Settings</span></button>
+ </div>
+</header>
+<nav id="chapters" aria-label="Chapters"></nav>
+<main>
+ <div class="exhibit">
+  <canvas aria-hidden="true" id="backdrop"></canvas>
+  <div id="stage" tabindex="0" role="group" aria-label="Interactive watch. Drag or use arrow keys to rotate. Plus and minus zoom, Home restores the view. Select parts in Components."></div>
+  <div id="markers"></div>
+  <div id="alternative" hidden></div>
+  <div id="loading" role="status">Preparing the movement…</div>
+  <div class="copy" id="copy"></div>
+  <div id="notice" hidden></div>
+ </div>
+ <aside>
+  <div class="tabs" role="tablist" aria-label="Explore this chapter">
+   <button role="tab" data-tab="overview" id="overview" aria-controls="reading"><i data-icon="BookOpen"></i>Overview</button>
+   <button role="tab" data-tab="components" id="components" aria-controls="reading"><i data-icon="Layers"></i>Components</button>
+   <button role="tab" data-tab="data" id="data" aria-controls="reading"><i data-icon="ChartNoAxesColumn"></i>Data</button>
+  </div>
+  <section role="tabpanel" tabindex="0" id="reading"></section>
+ </aside>
+</main>
+<footer>
+ <div class="indication"><div class="eyebrow">Indicated time</div><div data-value="clock">10:08:00</div></div>
+ <div class="reserve" title="Illustrative remaining reserve, based on a synthetic budget of releases">
+  <div class="eyebrow">Remaining reserve</div><div data-value="reserve">≈ 26 h (50%)</div>
+  <div class="meter"><i></i></div>
+ </div>
+ <div class="transport">
+  <button data-do="previous" aria-label="Previous chapter" title="Previous chapter"><i data-icon="SkipBack"></i></button>
+  <button id="toggle" data-do="play" aria-label="Pause" title="Pause"><i data-icon="Pause"></i></button>
+  <button data-do="next" aria-label="Next chapter" title="Next chapter"><i data-icon="SkipForward"></i></button>
+ </div>
+ <div class="speed">
+  <div class="eyebrow">Speed</div>
+  <div class="segmented" role="group" aria-label="Playback speed">
+   <button data-rate="0.1">0.1×</button><button data-rate="0.25">0.25×</button><button data-rate="1" aria-pressed="true">1×</button>
+  </div>
+ </div>
+ <div class="view-tools">
+  <button data-pop="layers" aria-expanded="false"><i data-icon="Layers"></i>Layers</button>
+  <button data-pop="rotate" aria-expanded="false"><i data-icon="Move"></i>Rotate</button>
+  <button data-do="full"><i data-icon="Maximize"></i><span>Full Screen</span></button>
+ </div>
+</footer>
+<div id="popover" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div id="announce" class="sr" role="status"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

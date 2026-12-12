@@ -1,0 +1,201 @@
+import { fixture } from './fixture.mjs'
+import { AxeBuilder } from '@axe-core/playwright'
+import { strict as assert } from 'node:assert'
+import { FULL, PHASE, clock } from '../src/movement.js'
+import { mkdirSync } from 'node:fs'
+mkdirSync('evidence', { recursive: true })
+const audit = async (page) => {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze()
+  for (const v of results.violations)
+    console.log(
+      v.id,
+      v.nodes.map((n) => [n.target, n.failureSummary])
+    )
+  console.log('Axe violations', results.violations.length)
+}
+await fixture(async (open, browser) => {
+  console.log('Browser', browser.version())
+  const page = await open()
+  const state = () => page.evaluate(() => qa.snapshot())
+  const shot = async (name, p = page) => {
+    await p.waitForFunction(() => !document.querySelector('#loading:not([hidden])'))
+    await p.waitForTimeout(300)
+    await p.screenshot({ path: 'evidence/' + name + '.png' })
+  }
+  const press = async (selector, p = page) => {
+    await p.locator(selector).first().focus()
+    await p.keyboard.press('Enter')
+  }
+  const act = (id) => press('[data-do="' + id + '"]')
+  const chapter = (i) => press('nav [data-chapter="' + i + '"]')
+  const actionButton = (id) => press('#reading [data-do="' + id + '"]')
+  const overflow = async (p) =>
+    assert.equal(await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
+  assert.ok(await page.evaluate(() => qa.info()?.triangles > 0))
+  assert.equal((await state()).mode, 'playing')
+  await page.waitForFunction(() => qa.snapshot().n >= 2)
+  await shot('01-opening')
+  await press('#toggle')
+  const initial = await state()
+  assert.equal(initial.mode, 'paused')
+  await overflow(page)
+  await audit(page)
+  console.log('P01 opening, running, visible GL and paused controls passed.')
+  await act('next')
+  await page.waitForTimeout(1300)
+  await shot('02-movement')
+  assert.deepEqual(await state(), initial)
+  await actionButton('bridges')
+  await page.locator('[data-pop="layers"]').click()
+  await press('#popover [data-do="separate"]')
+  await page.waitForTimeout(1100)
+  await page.locator('[data-pop="layers"]').click()
+  await press('#popover [data-do="separate"]')
+  await page.waitForTimeout(1000)
+  await page.locator('#stage').focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Home')
+  await page.locator('[data-modal="settings"]').click()
+  await page.locator('[data-pref="reduce"]').check()
+  await page.locator('[data-pref="contrast"]').check()
+  await page.locator('[data-pref="contrast"]').uncheck()
+  await page.keyboard.press('Escape')
+  await press('#components')
+  await press('#reading [data-part="third"]')
+  assert.match(await page.locator('#reading h2').innerText(), /Third wheel/)
+  await act('context')
+  await press('#data')
+  assert.equal(await page.locator('#reading [data-value="clock"]').textContent(), clock(initial.indicated))
+  await press('[data-modal="evidence"]')
+  assert.match(await page.locator('dialog').innerText(), /482160 13/)
+  await page.keyboard.press('Escape')
+  await press('[data-modal="glossary"]')
+  await page.locator('dialog input').fill('mainspring')
+  assert.equal(await page.locator('details:visible').count(), 1)
+  await press('#dialog .close')
+  await chapter(2)
+  assert.deepEqual(await state(), initial)
+  await shot('03-winding')
+  await act('wind')
+  assert.equal((await state()).reserve, initial.reserve + FULL / 10)
+  assert.deepEqual((await state()).a, initial.a)
+  const beforeCrown = await state()
+  const box = await page.locator('#stage').boundingBox()
+  const [x, y] = await page.evaluate(() => qa.project('crown'))
+  await page.mouse.click(box.x + x, box.y + y)
+  assert.equal((await state()).reserve, beforeCrown.reserve + FULL / 10)
+  console.log('P02, P03, P07 · layers, camera, inspector, sources, keyboard and 3D winding passed.')
+  await chapter(3)
+  await shot('04-transmission')
+  await act('follow')
+  assert.match(await page.locator('#reading h2').innerText(), /Barrel drum/)
+  await act('follow')
+  assert.match(await page.locator('#reading h2').innerText(), /Centre wheel/)
+  await act('context')
+  await chapter(4)
+  await press('[data-rate="0.1"]')
+  assert.equal((await state()).speed, 0.1)
+  await press('[data-guess="1"]')
+  assert.match(await page.locator('#answer').textContent(), /Correct/)
+  while (!(await state()).safe) await act('step')
+  const start = await state()
+  const sides = new Set()
+  for (let i = 0; i < 10; i++) {
+    await act('step')
+    const s = await state()
+    assert.equal(s.phase, i % 5)
+    assert.equal(await page.locator('[data-value="phase"]').textContent(), PHASE[i % 5])
+    if (s.phase === 0) {
+      sides.add(s.active)
+      await shot('05-' + s.active.toLowerCase())
+    }
+    if (s.phase === 1 && i === 1) await shot('05-impulse')
+  }
+  assert.equal((await state()).n, start.n + 2)
+  assert.equal(sides.size, 2)
+  await act('step')
+  await act('hold')
+  const pending = await state()
+  assert.equal(pending.status, 'pending')
+  await page.waitForTimeout(300)
+  assert.deepEqual(await state(), pending)
+  for (let i = 0; i < 4; i++) await act('step')
+  assert.equal((await state()).status, 'stopped')
+  await actionButton('restart')
+  assert.equal((await state()).mode, 'inspection')
+  await chapter(2)
+  await actionButton('empty')
+  const empty = await state()
+  assert.equal(empty.reserve, 5)
+  await press('[data-rate="1"]')
+  await press('#toggle')
+  await page.waitForFunction(() => qa.snapshot().status === 'depleted')
+  assert.equal((await state()).n, empty.n + 5)
+  await act('wind')
+  assert.equal((await state()).status, 'stopped')
+  await actionButton('restart')
+  await page.waitForFunction((n) => qa.snapshot().n > n, empty.n + 5)
+  await press('#toggle')
+  const final = await state()
+  await chapter(5)
+  assert.deepEqual(await state(), final)
+  assert.equal(await page.locator('#reading [data-value="n"]').innerText(), String(final.n))
+  await press('#toggle')
+  await shot('06-complete')
+  await act('quiz')
+  for (const answer of [0, 1, 2, 0]) {
+    await page.locator('.choice').nth(answer).click()
+    await press('.feedback button')
+  }
+  assert.match(await page.locator('#quiz').innerText(), /4 of 4/)
+  await press('#dialog [data-do="reset"]')
+  assert.equal((await state()).mode, 'playing')
+  assert.equal((await state()).speed, 1)
+  assert.equal(await page.locator('nav [aria-current]').getAttribute('data-chapter'), '0')
+  console.log(
+    'P04, P05 · stepping, hold, both pallets, synthetic depletion, restart, self-check and reset passed.'
+  )
+  await press('#toggle')
+  await page.evaluate(() => qa.context().getExtension('WEBGL_lose_context').loseContext())
+  await page.locator('#alternative').waitFor({ state: 'visible' })
+  assert.match(await page.locator('#alternative').innerText(), /interrupted/)
+  await page.context().close()
+  const small = await open({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: 'reduce',
+    hasTouch: true,
+    isMobile: true,
+  })
+  await shot('07-mobile', small)
+  await small.locator('#toggle').tap()
+  for (let i = 0; i < 6; i++) {
+    await small.locator('nav [data-chapter="' + i + '"]').tap()
+    await overflow(small)
+  }
+  await small.locator('nav [data-chapter="4"]').tap()
+  await small.locator('[data-do="step"]').tap()
+  assert.equal(await small.evaluate(() => qa.snapshot().mode), 'inspection')
+  for (const [width, height] of [
+    [320, 640],
+    [680, 850],
+    [768, 1024],
+    [1024, 768],
+    [1280, 720],
+    [1672, 941],
+  ]) {
+    await small.setViewportSize({ width, height })
+    await overflow(small)
+  }
+  await small.context().close()
+  const alt = await open({ reducedMotion: 'reduce' }, true)
+  assert.equal(await alt.locator('#alternative').isVisible(), true)
+  await press('nav [data-chapter="4"]', alt)
+  assert.equal(await alt.locator('#alternative li').count(), 5)
+  await press('[data-do="step"]', alt)
+  assert.equal(await alt.evaluate(() => qa.snapshot().mode), 'inspection')
+  await audit(alt)
+  await alt.context().close()
+  console.log('P06 · context loss, touch emulation, viewport sweep and no-WebGL path passed.')
+})
