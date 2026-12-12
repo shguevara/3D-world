@@ -1,6 +1,6 @@
 {
   "name": "the-hollow-atlas",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "An explorable globe with two seas, built with Three.js",
   "scripts": {
     "test": "node verify.mjs",

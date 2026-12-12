@@ -1,6 +1,6 @@
 import * as T from 'three'
 import charts from './world.json'
-import {V,R,PI,group,line,box,ball,batch,brass,hot,dark,mesh,canvasTex,basis,east,globe,layers,decorations} from './atlas'
+import {V,R,PI,group,line,ball,batch,brass,hot,dark,mesh,canvasTex,basis,east,globe,layers,decorations} from './atlas'
 
 // The ray hits the triangles the player sees, including the steep coastal
 // folds where the source height field alone would put the path underground.
@@ -14,20 +14,32 @@ function ground(i){
   return found.length?9-found[0].distance:0
  }
 }
-function approach(port,end,floor){
+// The letters stand on their own tangent planes. Leave room for the
+// curved sea, the upper face of the type and the thickness of the planks.
+const deckHeight=4.95,spacing=.31
+function approach(port,landing,neighbour,floor,tight=false){
+ const end=landing.clone().normalize()
  const {p,i}=port,radial=i?-1:1
  const local=(x,z)=>p.localToWorld(V(x,0,z)).normalize()
- const nodes=[local(-1.35,3.27),local(-1.35,1.36),local(-1.15,-.65),local(-1.15,-5),local(-1.15,-9.4)]
- const edge=nodes.at(-1)
- nodes.push(edge.clone().lerp(end,.38).normalize(),edge.clone().lerp(end,.76).normalize(),end)
- const curve=new T.CatmullRomCurve3(nodes)
- const path=curve.getSpacedPoints(Math.ceil(curve.getLength()*R[i]/.31)).map(p=>p.normalize())
+ // Exit the houses along the pier and arrive parallel to the first
+ // stretch of lettering, even on the short approach from Port Aurum.
+ const exit=tight?7.28:8.15,gate=local(-1.15,-exit)
+ const inward=neighbour.clone().projectOnPlane(end).normalize()
+ const reach=Math.min(12,gate.distanceTo(end)*R[i]*.5)
+ const curve=new T.CurvePath()
+ curve.add(new T.CatmullRomCurve3([local(-1.35,3.27),local(-1.35,1.36),local(-1.15,-.65),local(-1.15,-5),gate]))
+ curve.add(new T.CubicBezierCurve3(gate,local(-1.15,-exit-(tight?3.5:reach)),
+  end.clone().addScaledVector(inward,-(tight?4.65:reach)/R[i]).normalize(),end))
+ const path=curve.getSpacedPoints(Math.ceil(curve.getLength()*R[i]/spacing)).map(p=>p.normalize())
  const alt=path.map((n,k)=>{
   const right=V().crossVectors(path[Math.min(path.length-1,k+1)].clone().sub(path[Math.max(0,k-1)]),n).normalize()
   const h=Math.max(...[-.56,0,.56].map(x=>floor(n.clone().addScaledVector(right,x/R[i]).normalize())))
-  return Math.max(.37,h+.24,k>42?Math.min(4,(k-42)*.135+1.4):0)
+  // Reach the upper deck before the outermost strokes of the glyph.
+  const remaining=(path.length-1-k)*spacing
+  const rise=T.MathUtils.smoothstep(remaining,5,10)
+  return Math.max(.37,h+.24,k>42?Math.min(4,(k-42)*.135+1.4):0,deckHeight*(1-rise))
  })
- alt[alt.length-1]=4.69
+ alt[alt.length-1]=deckHeight
  for(let j=1;j<alt.length;j++)alt[j]=Math.max(alt[j],alt[j-1]-.145)
  for(let j=alt.length-2;j>=0;j--)alt[j]=Math.max(alt[j],alt[j+1]-.145)
  return path.map((v,k)=>v.multiplyScalar(R[i]+radial*alt[k]))
@@ -72,19 +84,33 @@ function signpost(section,centre,forward,side,up,name){
 }
 function promenade(parent,i,points,starts,ends,name){
  const plank=boards(false),gilt=boards(true)
+ let rail
+ // Adjacent planks share the same cross section, including on bends.
+ const joints=points.map((point,k)=>{
+  const up=point.clone().normalize().multiplyScalar(i?-1:1)
+  const dir=points[Math.min(k+1,points.length-1)].clone().sub(points[Math.max(0,k-1)])
+  return {up,side:V().crossVectors(up,dir).normalize()}
+ })
  // Batch short sections so that the far side can be culled at deck level.
  for(let base=0;base<points.length-1;base+=48){
   const section=group(parent)
   decorations.push({g:section,c:points[base].clone().normalize()})
-  let rail
   for(let j=base;j<Math.min(base+48,points.length-1);j++){
    const a=points[j],b=points[j+1],mid=a.clone().lerp(b,.5)
    const forward=b.clone().sub(a).normalize(),normal=mid.clone().normalize().multiplyScalar(i?-1:1)
    const side=V().crossVectors(normal,forward).normalize(),up=V().crossVectors(forward,side)
    const type=j>=starts&&j<ends
    const pos=(x,y)=>mid.clone().addScaledVector(side,x).addScaledVector(up,y)
-   const deck=box(section,type?gilt:plank,...pos(0,-.085).toArray(),1.22,.16,a.distanceTo(b)+.018)
-   basis(deck,side,up,forward)
+   const deck=new T.BoxGeometry(1.22,.16,1)
+   const vertices=deck.attributes.position
+   for(let k=0;k<vertices.count;k++){
+    const index=vertices.getZ(k)>0?j+1:j
+    const joint=joints[index]
+    const v=points[index].clone().addScaledVector(joint.side,vertices.getX(k)).addScaledVector(joint.up,vertices.getY(k)-.085)
+    vertices.setXYZ(k,v.x,v.y,v.z)
+   }
+   deck.computeVertexNormals()
+   mesh(section,deck,type?gilt:plank)
    if(j===6||j===starts-5)signpost(section,mid,forward,side,up,name)
    if(j===points.length-8||j===ends+4)signpost(section,mid,forward.clone().negate(),side.clone().negate(),up,name)
    if(j%6===0&&!type){
@@ -115,18 +141,22 @@ export function footways(world,ports){
  for(const [i,name,left,right] of [[0,'VELORIA',2,0],[0,'ORISON',1,null],[1,'ERIDAN',3,4]]){
   const [a,b,w]=charts.places[i].find(p=>p[4]===name)
   const centre=globe(a,b),axis=east(centre).multiplyScalar(i?-1:1)
-  const span=Math.min(6,w*.35)*.94*(name.length-1),steps=Math.ceil(span/.31)
-  const type=Array.from({length:steps+1},(_,k)=>centre.clone().addScaledVector(axis,span*(k/steps-.5)/R[i]).setLength(R[i]+(i?-4.69:4.69)))
+  const span=Math.min(6,w*.35)*.94*(name.length-1),steps=Math.ceil(span/spacing)
+  const type=Array.from({length:steps+1},(_,k)=>centre.clone().addScaledVector(axis,span*(k/steps-.5)/R[i]).setLength(R[i]+(i?-deckHeight:deckHeight)))
+  // At Port Aurum the first letter nearly touches the last row of
+  // houses. Join farther along its top to give the bend enough radius.
+  const tight=name==='ERIDAN'
+  if(tight)type.splice(0,Math.round(3.7/spacing))
   const floor=ground(i)
-  const first=approach(ports[left],type[0].clone().normalize(),floor)
-  const last=right===null?[]:approach(ports[right],type.at(-1).clone().normalize(),floor)
+  const first=approach(ports[left],type[0],type[1],floor,tight)
+  const last=right===null?[]:approach(ports[right],type.at(-1),type.at(-2),floor)
   const points=[...first.slice(0,-1),...type,...last.slice(0,-1).reverse()]
-  const begin=first.length-1,end=begin+steps
+  const begin=first.length-1,end=begin+type.length-1
   promenade(world,i,points,begin,end,name)
   for(const id of [left,right]){
    if(id===null)continue
    const route=id===left?points:points.slice().reverse()
-   ports[id].walk={name,route,begin:id===left?begin:last.length-1,end:id===left?end:last.length-1+steps,
+   ports[id].walk={name,route,begin:id===left?begin:last.length-1,end:id===left?end:last.length-1+type.length-1,
     destination:ports[id===left?right:left]}
   }
  }

@@ -2,7 +2,9 @@
 
 Un mundo navegable en Three.js. Tomá el timón de un transatlántico en miniatura, buscá puertos con molinos de marea y atravesá el papel para descubrir un segundo mar en el interior del globo.
 
-## 2.0 · The Walking Atlas
+## 2.0.1 · The Walking Atlas
+
+Las pasarelas de VELORIA, ORISON y ERIDAN ahora suben antes de llegar a las letras. Las curvas unen los tablones por ambos bordes y la baranda continúa entre tramos.
 
 Fondeá cerca de un muelle y pulsá **E** o tocá **Go ashore**. Avanzá y retrocedé con **W / S**, usá **A / D** o arrastrá para mirar alrededor. Mantené **Shift** para apurar el paso. La caminata en primera persona sigue las pasarelas. **E** te devuelve a tu barco, que queda amarrado en el puerto de origen.
 
@@ -80,7 +82,7 @@ En pantallas táctiles, usá las flechas y el ancla. El altavoz activa el sonido
 - `npm run test:hours` prueba los dos relojes, el control de pausa y las vistas del puerto y del cielo en distintas horas con el mismo servidor.
 - `npm run test:contact` verifica golpes frontales, laterales, recuperación y niveles de audio.
 - `npm run test:voyages` comprueba las siete rutas, los cambios de barco, el aviso de respuesta al silbato y los encuentros.
-- `npm run test:shore` recorre las tres pasarelas desde los cinco puertos y comprueba el diario después de recargar.
+- `npm run test:shore` comprueba la separación entre las letras y la pasarela, recorre los cinco accesos de ida y vuelta y verifica el diario después de recargar.
 - `node offline.mjs` comprueba la versión portátil después de generarla.
 
 ## Archivos principales
