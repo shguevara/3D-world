@@ -1,0 +1,320 @@
+{
+  "environment": {
+    "date": "2026-12-13T00:24:43.542Z",
+    "os": "Windows 10 Pro 10.0.19045 x64",
+    "cpu": "Intel(R) Core(TM) i7-8550U CPU @ 1.80GHz (8 logical cores)",
+    "memoryGB": 15.9,
+    "displayAdapters": "NVIDIA GeForce MX150 (driver 25.21.14.1634); Intel(R) UHD Graphics 620 (driver 23.20.16.4849)",
+    "webglRenderer": "ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "browser": "msedge 159.0.4402.55",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+    "node": "v26.15.0",
+    "three": "0.187.0",
+    "vite": "8.4.2",
+    "playwright": "1.66.0"
+  },
+  "passed": 50,
+  "total": 50,
+  "results": [
+    {
+      "ids": "P01, A01",
+      "name": "First frame: running watch, crown right, small seconds at 9, title, scope note, action",
+      "pass": true,
+      "ms": 7727
+    },
+    {
+      "ids": "P01",
+      "name": "The 3D canvas is not blank and nothing covers the watch face",
+      "pass": true,
+      "ms": 3110
+    },
+    {
+      "ids": "P01",
+      "name": "Every closed part is built right side out",
+      "pass": true,
+      "ms": 3517
+    },
+    {
+      "ids": "P02, M06, A05",
+      "name": "Chapters, layers, selection, tabs and camera never change the mechanism",
+      "pass": true,
+      "ms": 4154
+    },
+    {
+      "ids": "P02, M06",
+      "name": "Motion carries on without a jump while chapters change",
+      "pass": true,
+      "ms": 4241
+    },
+    {
+      "ids": "M06, A05",
+      "name": "Pause freezes the exact state; reset restores every default but keeps preferences",
+      "pass": true,
+      "ms": 5351
+    },
+    {
+      "ids": "P03, M10",
+      "name": "Shafts keep their places in every view and layer",
+      "pass": true,
+      "ms": 3280
+    },
+    {
+      "ids": "M03, A03, P03",
+      "name": "Drawn wheels and hands turn by the contract ratios",
+      "pass": true,
+      "ms": 2902
+    },
+    {
+      "ids": "M02, A01",
+      "name": "Sixty simulated seconds and one hour on the dial",
+      "pass": true,
+      "ms": 2471
+    },
+    {
+      "ids": "M05, A05",
+      "name": "Real elapsed time: 1×, 0.25× and 0.1× advance the model at their own rate",
+      "pass": true,
+      "ms": 10808
+    },
+    {
+      "ids": "P06, M05",
+      "name": "A stalled page does not catch up",
+      "pass": true,
+      "ms": 4842
+    },
+    {
+      "ids": "P06, M05",
+      "name": "A hidden tab stands still and resumes from the same state (tab hiding simulated)",
+      "pass": true,
+      "ms": 5692
+    },
+    {
+      "ids": "P08, M05",
+      "name": "When frames stay slow, resolution falls in steps and the model is unaffected",
+      "pass": true,
+      "ms": 42483
+    },
+    {
+      "ids": "M07, A06",
+      "name": "Five releases left, exactly five happen, the watch stops, winding and restart continue correctly",
+      "pass": true,
+      "ms": 4738
+    },
+    {
+      "ids": "M07, A06, P05",
+      "name": "Winding by button, by crown drag and by key; it stops at full",
+      "pass": true,
+      "ms": 4886
+    },
+    {
+      "ids": "P04, M01, M04, A02, A04",
+      "name": "Stepping shows unlock, impulse, drop, opposite lock and free swing on both pallets",
+      "pass": true,
+      "ms": 12235
+    },
+    {
+      "ids": "P04, M08",
+      "name": "Holding the balance is not the same as pausing",
+      "pass": true,
+      "ms": 4154
+    },
+    {
+      "ids": "P04, L2",
+      "name": "Prediction gives an answer and can be tried",
+      "pass": true,
+      "ms": 3044
+    },
+    {
+      "ids": "M10, A04",
+      "name": "The contact marker sits on the pallet that holds the wheel, on both sides",
+      "pass": true,
+      "ms": 2570
+    },
+    {
+      "ids": "C09, L4",
+      "name": "Chapter 6 counters agree with the model; the dial can be opened",
+      "pass": true,
+      "ms": 2694
+    },
+    {
+      "ids": "L1–L4, P05",
+      "name": "Self-check can be completed and explains wrong answers",
+      "pass": true,
+      "ms": 3267
+    },
+    {
+      "ids": "P09, A07",
+      "name": "Rate experiment matches T03 and leaves the watch alone",
+      "pass": true,
+      "ms": 2994
+    },
+    {
+      "ids": "V02, P05",
+      "name": "A part can be chosen in the view or in the list, and both stay linked",
+      "pass": true,
+      "ms": 4941
+    },
+    {
+      "ids": "M09, P03, P07",
+      "name": "Scope labels stay visible in every chapter and model values are named as such",
+      "pass": true,
+      "ms": 3068
+    },
+    {
+      "ids": "P05",
+      "name": "In every view, every label touches the part it names, also while the parts move",
+      "pass": true,
+      "ms": 60274
+    },
+    {
+      "ids": "P05",
+      "name": "Labels of the hands follow the hands",
+      "pass": true,
+      "ms": 3586
+    },
+    {
+      "ids": "P03, P05",
+      "name": "Zooming in never leaves text on top of the watch without a ground, and there is a way back",
+      "pass": true,
+      "ms": 92255
+    },
+    {
+      "ids": "M11, P05, A08",
+      "name": "The whole journey works with the keyboard alone",
+      "pass": true,
+      "ms": 5028
+    },
+    {
+      "ids": "M11, A08",
+      "name": "Dialogs trap focus, close with Escape and give focus back",
+      "pass": true,
+      "ms": 2459
+    },
+    {
+      "ids": "M11, A08",
+      "name": "Controls have names, IDs are unique, text has enough contrast",
+      "pass": true,
+      "ms": 3721
+    },
+    {
+      "ids": "M11, A08",
+      "name": "Screen readers hear events, not every beat; sound is off by default",
+      "pass": true,
+      "ms": 4995
+    },
+    {
+      "ids": "P06, M11",
+      "name": "Reduced motion: views change at once and steps do not animate",
+      "pass": true,
+      "ms": 2626
+    },
+    {
+      "ids": "P06, P05",
+      "name": "320 × 568: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3579
+    },
+    {
+      "ids": "P06, P05",
+      "name": "320 × 640: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3910
+    },
+    {
+      "ids": "P06, P05",
+      "name": "390 × 667: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3256
+    },
+    {
+      "ids": "P06, P05",
+      "name": "390 × 844: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3661
+    },
+    {
+      "ids": "P06, P05",
+      "name": "598 × 636: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3400
+    },
+    {
+      "ids": "P06, P05",
+      "name": "667 × 375: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3218
+    },
+    {
+      "ids": "P06, P05",
+      "name": "844 × 390: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3570
+    },
+    {
+      "ids": "P06, P05",
+      "name": "768 × 1024: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3671
+    },
+    {
+      "ids": "P06, P05",
+      "name": "932 × 430: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3065
+    },
+    {
+      "ids": "P06, P05",
+      "name": "1024 × 640: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3014
+    },
+    {
+      "ids": "P06, P05",
+      "name": "1366 × 680: no sideways scrolling, controls and scope note stay on screen and uncovered",
+      "pass": true,
+      "ms": 3066
+    },
+    {
+      "ids": "P05",
+      "name": "Touch: wind, step and hold with taps",
+      "pass": true,
+      "ms": 4011
+    },
+    {
+      "ids": "P06",
+      "name": "Without WebGL the journey runs on live diagrams",
+      "pass": true,
+      "ms": 2805
+    },
+    {
+      "ids": "P06",
+      "name": "Losing the graphics context switches to diagrams, and 3D can be brought back",
+      "pass": true,
+      "ms": 5546
+    },
+    {
+      "ids": "P06",
+      "name": "If the 3D code cannot be loaded, diagrams appear and retry works",
+      "pass": true,
+      "ms": 3469
+    },
+    {
+      "ids": "P06, P05",
+      "name": "Diagrams can be chosen in settings, and the choice is remembered",
+      "pass": true,
+      "ms": 5575
+    },
+    {
+      "ids": "P06",
+      "name": "Without scripts, a written summary remains",
+      "pass": true,
+      "ms": 273
+    },
+    {
+      "ids": "D03, P07",
+      "name": "Nothing is fetched from another server",
+      "pass": true,
+      "ms": 3398
+    }
+  ]
+}

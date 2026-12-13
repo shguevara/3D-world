@@ -1,0 +1,29 @@
+{
+  "name": "journey-of-a-tick",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Interactive Three.js reconstruction of a hand-wound mechanical watch, driven by one deterministic mechanical model.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node tests/browser/run.mjs",
+    "screenshots": "node tests/browser/screenshots.mjs",
+    "benchmark": "node tests/browser/benchmark.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/mulish": "5.3.1",
+    "@fontsource-variable/source-serif-4": "5.3.2",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright-core": "1.66.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}
