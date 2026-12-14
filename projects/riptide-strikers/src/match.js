@@ -67,10 +67,14 @@ function endSlide(p) {
   p.slide = 0
 }
 export class Match {
-  constructor(seed = Date.now()) {
+  constructor(seed = Date.now(), venue = 0, cup = false) {
+    this.venue = venue
+    this.cup = cup
+    this.bankAim = false
     this.rand = random(seed)
     this.firstWave = this.rand() < 0.5 ? 1 : -1
     this.score = pair()
+    this.reads = [null, null]
     this.time = 0
     this.remaining = MATCH
     this.extra = false
@@ -78,6 +82,7 @@ export class Match {
     this.stats = {
       shots: pair(),
       rides: pair(),
+      goals: Array(8).fill(0),
       skills: Array(8).fill(0),
       saves: pair(),
       tackles: pair(),
@@ -85,15 +90,20 @@ export class Match {
       volleys: pair(),
       oneTwos: pair(),
       finishes: pair(),
-      banks: 0
+      banks: 0,
+      bankShots: pair(),
+      rails: 0,
+      flights: 0
     }
     this.events = []
+    this.eventId = 0
     this.wid = 0
     this.dt = STEP
     this.lastGoal = null
     this.kickoff(0)
   }
   emit(name, at, props = {}) {
+    this.eventId++
     this.events.push({ name, x: at.x, y: at.y, z: at.z || 0, ...props })
     if (this.events.length > 256) this.events.splice(0, 128)
   }
@@ -106,6 +116,13 @@ export class Match {
         if (!p.keeper && p.role > 0) p.x += this.rand() * 95 - 47.5
       }
     }
+    // Each visiting captain leads their own round from center.
+    if (team && this.venue) {
+      const a = this.players[4],
+        b = this.players[4 + this.venue]
+      ;[a.x, a.y, b.x, b.y] = [b.x, b.y, a.x, a.y]
+    }
+    this.bankAim = false
     this.player = this.players[0]
     this.passTarget = null
     this.aim = 0
@@ -114,7 +131,7 @@ export class Match {
     this.phase = 'ready'
     this.wait = 1.3
     this.serving = team
-    possess(this, this.players[4 * team])
+    possess(this, this.players[team ? 4 + this.venue : 0])
     this.emit('whistle', this.ball)
   }
   select(q) {
@@ -155,6 +172,31 @@ export class Match {
       own: b.last?.team !== team,
       lane: Math.sign(b.y)
     }
+    const scorer = this.lastGoal.id
+    const goals = this.lastGoal.own ? 0 : ++this.stats.goals[scorer]
+    const margin = this.score[team] - this.score[1 - team]
+    this.lastGoal.call = this.extra
+      ? 'GOLDEN GOAL'
+      : goals === 3
+        ? 'HAT TRICK'
+        : !margin
+          ? 'EQUALIZER'
+          : this.score[0] + this.score[1] === 1
+            ? 'FIRST GOAL'
+            : margin === 1
+              ? this.remaining < 10
+                ? 'LATE LEAD'
+                : 'TAKES THE LEAD'
+              : margin < 0
+                ? 'FIGHTING BACK'
+                : 'EXTENDS THE LEAD'
+    // After a repeat, protect that post next time this scorer winds up.
+    // Keepers see the previous goals and the runner, never the aim input.
+    const lane = Math.abs(b.y) > 34 ? Math.sign(b.y) : 0
+    const last = this.reads[1 - team]
+    const same = last && last.lane === lane && last.id === b.last?.id
+    this.reads[1 - team] =
+      this.lastGoal.own || !lane ? null : { id: b.last.id, lane, count: same ? last.count + 1 : 1 }
     b.x = (team ? -1 : 1) * (HALF + 32)
     b.z = 16
     this.emit('goal', b, { team })
@@ -215,8 +257,8 @@ export class Match {
           if (i.pass) passBall(this, p, i)
           else if (!p.keeper) {
             if (i.shoot) p.charge = Math.min(1.2, p.charge + dt)
-            if (i.release || p.buffer > 0) shoot(this, p, i.aim ?? i.y)
-            else if (p.charge >= 1.2) shoot(this, p, i.aim ?? i.y)
+            if (i.release || p.buffer > 0 || p.charge >= 1.2)
+              shoot(this, p, i.aim ?? i.y, null, !!i.lob && !this.practice)
             else if (!i.shoot) p.charge = 0
           }
         } else if (i.release && !p.volleyCool) {
@@ -303,6 +345,7 @@ export class Match {
     if (this.phase === 'result') return
     if (this.phase === 'goal') {
       this.wait -= dt
+      if ((input.skip || input.pass) && this.wait < 2.03) this.wait = 0
       if (this.wait <= 0) {
         if (this.extra || (!this.remaining && this.score[0] !== this.score[1])) this.result()
         else {
@@ -349,6 +392,7 @@ export class Match {
     }
     moveBall(this, dt)
     this.aim = input.y || 0
+    this.bankAim = !!input.lob && b.owner === this.player
     this.passTarget =
       b.owner === this.player && !this.player.charge
         ? passChoice(this, this.player, input.x, input.y)

@@ -196,8 +196,16 @@ function hints(c, g, pad) {
   const hotkeys = pad ? ['LS', 'A', 'X', 'B'] : ['WASD', 'J', 'K', 'SPACE']
   const labels = [
     'Move',
-    h ? 'Pass' : receiving ? 'Return' : 'Switch',
-    h ? 'Shoot · hold for skill' : ride ? 'Finish' : 'Volley',
+    h ? (g.bankAim ? 'Lob' : 'Pass') : receiving ? 'Return' : 'Switch',
+    h
+      ? g.bankAim
+        ? g.venue === 2 && Math.abs(g.aim) < 0.22
+          ? 'Feed skyway'
+          : 'Bank shot'
+        : 'Shoot · hold for skill'
+      : ride
+        ? 'Finish'
+        : 'Volley',
     h ? 'Wake ride' : 'Slide'
   ]
   let x = 1554
@@ -211,6 +219,15 @@ function hints(c, g, pad) {
     box(c, white, x, 840, w, 34, 3)
     text(c, hotkeys[j], x + w / 2, 856, 23, ink, 'center', -0.07)
     x -= 24
+  }
+  if (h) {
+    const col = g.bankAim ? yellow : white
+    const w = pad ? 44 : 76
+    const msg = g.venue === 2 ? 'SKY PASS' : 'BANK'
+    box(c, ink, 417, 833, 122 + w + (g.venue === 2 ? 38 : 0), 48, 5)
+    box(c, col, 426, 839, w, 35, 3)
+    text(c, pad ? 'LB' : 'SHIFT', 426 + w / 2, 856, 22, ink)
+    text(c, msg, 437 + w, 857, 24, col, 'left')
   }
 }
 function banner(c, str, col, width, y, size = 31) {
@@ -247,16 +264,32 @@ export function hud(c, g, heads, t, fx, pad) {
     return
   }
   scoreboard(c, g)
+  if (g.cup) {
+    box(c, ink, 710, 89, 180, 31, 4)
+    text(
+      c,
+      'TIDE CUP   /   ' + (g.venue === 2 ? 'FINAL' : '0' + (g.venue + 1)),
+      800,
+      104,
+      20,
+      yellow
+    )
+  }
   tidePanel(c, g.tide, t)
   playerPanel(c, g.player, heads)
-  hints(c, g, pad)
+  if (g.phase === 'goal') {
+    box(c, ink, 1330, 835, 213, 45, 5)
+    box(c, white, 1342, 840, 94, 34, 3)
+    text(c, pad ? 'A' : 'ENTER', 1389, 857, 23, ink)
+    text(c, 'SKIP', 1488, 858, 26)
+  } else hints(c, g, pad)
   if (g.phase === 'goal') {
     const q = g.lastGoal
     const k = q.own
       ? 'OWN GOAL'
       : q.kind === 'wake'
         ? 'WAKE RIDE'
-        : ['Cyclone', 'Breaker', 'Skyfall'].includes(q.kind)
+        : ['Cyclone', 'Breaker', 'Skyfall', 'Skyway', 'Bank shot', 'Fire bank'].includes(q.kind)
           ? q.kind.toUpperCase()
           : ''
     const label = CAST[q.team][q.id % 4].toUpperCase()
@@ -279,8 +312,12 @@ export function hud(c, g, heads, t, fx, pad) {
           d * 250,
           i * 41 - 27
         )
+    const cw = q.call.length * 16 + 58
+    box(c, ink, -cw / 2, -126, cw, 46, 6)
+    text(c, q.call, 0, -105, 32, white)
     text(c, 'GOAL!', 0, -17, 172, yellow, 'center', -0.19, 16)
     box(c, ink, -214, 54, 428, 56, 9)
+    if (!q.own && q.id != null) face(c, heads, q.id, -255, 109, 119)
     text(
       c,
       TEAMS[q.team].toUpperCase() + '  /  ' + (q.own ? k : label + (k ? '  ·  ' + k : '')),

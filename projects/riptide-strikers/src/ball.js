@@ -1,5 +1,6 @@
 import { HALF, SIDE, GOAL, BAR, clamp, len, dist, unit, sweet, charged, cap } from './roster.js'
 import { catchWake, closest, surf, water } from './tide.js'
+import { fireBank, bankBoost, tryGate, flyGate, RESTITUTION } from './venues.js'
 import { passChoice } from './ai.js'
 
 export function ball() {
@@ -16,6 +17,9 @@ export function ball() {
     last: null,
     target: null,
     ride: null,
+    lift: null,
+    railLock: 0,
+    gateLock: 0,
     chain: 0,
     lock: 0,
     kind: '',
@@ -74,7 +78,7 @@ export function shotLane(p, vertical = 0) {
   const y = clamp(vertical, -1, 1)
   return clamp(y * 101 + (Math.abs(y) < 0.2 ? -p.y * 0.27 : 0), -103, 103)
 }
-export function shoot(g, p, vertical = 0, outlet = null) {
+export function shoot(g, p, vertical = 0, outlet = null, bank = false) {
   const b = g.ball,
     d = p.dir,
     t = p.charge
@@ -87,6 +91,7 @@ export function shoot(g, p, vertical = 0, outlet = null) {
   p.fx = d
   p.fy = 0
   release(b, p)
+  if (bank) return fireBank(g, p, vertical, t, perfect)
   b.x = outlet?.x ?? clamp(p.x + d * 33, -HALF + 2, HALF - 2)
   b.y = outlet?.y ?? p.y
   b.z = 6
@@ -178,11 +183,11 @@ function impacts(g, dt) {
   }
   if (Math.abs(b.y) > SIDE) {
     b.y = Math.sign(b.y) * (2 * SIDE - Math.abs(b.y))
-    b.vy *= -0.82
+    b.vy *= -RESTITUTION
     b.spin *= -0.4
     b.target = null
     g.stats.banks++
-    g.emit('bank', b)
+    if (!bankBoost(g, b)) g.emit('bank', b)
   }
   if (Math.abs(b.x) >= HALF) {
     if (Math.abs(b.y) < GOAL && b.z < BAR) {
@@ -291,6 +296,12 @@ function leadReceiver(b, dt) {
 export function moveBall(g, dt) {
   const b = g.ball
   b.lock = cap(b.lock, dt)
+  b.railLock = cap(b.railLock, dt)
+  b.gateLock = cap(b.gateLock, dt)
+  if (b.lift) {
+    if (!flyGate(g, b, dt)) resolveGround(g, b)
+    return
+  }
   if (b.ride) {
     const strike = surf(g, dt)
     if (strike) {
@@ -329,6 +340,9 @@ export function moveBall(g, dt) {
   b.y += b.vy * dt
   impacts(g, dt)
   if (g.phase !== 'play') return
+  resolveGround(g, b)
+}
+function resolveGround(g, b) {
   if (b.z < 24) {
     for (let j = g.wakes.length - 1; j >= 0; j--) {
       const w = g.wakes[j]
@@ -340,5 +354,5 @@ export function moveBall(g, dt) {
       }
     }
   }
-  contest(g)
+  if (!tryGate(g, b)) contest(g)
 }

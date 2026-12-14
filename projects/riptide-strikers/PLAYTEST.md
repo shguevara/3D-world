@@ -25,13 +25,23 @@ Use a current desktop browser. Run `npm start` from this folder and open [localh
 4. Score a goal, press R, pause with Space, and drag across the field. Check that the orbit changes the perspective on the net and trajectory. Scroll to zoom. Cycle C and S, seek with the keyboard and scrub the time bar. Close with Esc. The live clock, score and restart should pick up where you stopped.
 5. Open **Goal replays** via pause, exit to pause and resume. Open it again after multiple goals at full time. Check ↑ and ↓ against the scores. Select **Rematch** and press R before the next goal. No old clip should open.
 
+## Cup, new field rules and download checks
+
+1. Open Tide Cup on a fresh profile, press Right and Enter. Sunset Pier should start as an exhibition. Hold Shift + K for roughly 0.72 s. Aim up as K is released. Check the guide, rail sparks and orange trail. In clear space the shot should rebound toward the lower corner.
+2. Start an exhibition at Neon Bay. Tap Shift + K without steering, then repeat after holding for about 0.7 s. A low ball enters the left vortex, rises above midfield and comes down at the right one. Watch for a slide stealing the exit. An ordinary high lob bypasses an entrance.
+3. Beat the opener, reload the page and reopen Tide Cup. The pier should be selected. Lose a match, retry and win. Win the final, review a goal and return to the bracket. The count should show one additional title. Start a fresh campaign.
+4. Use R after a goal. Change the camera and speed. Press V to start an export and V to cancel. Try a complete export with sound, then with M enabled. Check the files and close the replay. The time, score and live positions should stay intact. A browser with no media recorder should offer a still frame.
+5. Try scoring twice with the same runner at the same post. Watch the keeper guard the repeated corner. Fake that windup and pass or change lanes. In a celebration, press Enter after the opening animation to advance to kickoff.
+
 ## Repeatable automation
 
 Run `npm ci` and `npm run build` once. Set `CHROME` to a local Chromium executable when necessary. Results are written under `evidence/`.
 
-- `npm test` exercises seeded simulation, contact, control and ball rules. Use `node tests/series.js` for 128 automated seeds and a histogram of their scores. To isolate a junction run `node --test --test-name-pattern="crossing wake" tests/match.test.js`. For a goal directly off a dormant slide use `--test-name-pattern="dormant slide"`.
+- `npm test` exercises seeded simulation, contact, control and ball rules. Use `npm run series` for 128 automated seeds per pitch and separate histograms. To isolate a junction run `node --test --test-name-pattern="crossing wake" tests/match.test.js`. For a goal directly off a dormant slide use `--test-name-pattern="dormant slide"`.
 - `npm run check` dispatches browser keyboard events, checks the UI, plays three accelerated matches, and captures the views. In the recorded Chromium version, seed 8 at tick 2,376 shows Tidal Blast. Seed 7 at tick 4,877 shows a two-wake relay. These moments use scripted decision-making and ordinary match rules. Different math implementations may diverge on long trajectories.
 - `npm run drills` uses keyboard and pointer events to complete practice and check the replay controls, match state and clip resets. `npm run replay` cycles camera angles over a real-time 30-second sample after warmup.
+- `npm run cup` drives exhibitions and a four-match campaign using the ordinary simulation with seeded starts and sparse rendering. `npm run arenas` measures live play on both new pitches.
+- `npm run export` tests file downloads in Chromium. Install FFmpeg and ffprobe for this test. To keep the decoded examples, set `RIPTIDE_EXPORT_DIR` to an existing empty directory.
 - `npm run input` measures keyboard handlers through the next simulation read and renderer submission. `npm run bench` collects two wall-clock samples. `node tests/finishes.js` times a third sequence of repeated special-shot kickoffs. `npm run endurance` plays two full matches at browser speed with automated controls. Allow several minutes including celebrations.
 - Check sound on speakers or headphones. Listen for three distinct charged kicks, the approaching surge horn, the rising wake cue and scoring fanfare. Try **Settings → Reduced effects** and confirm that the camera stays still. Check standard gamepad mapping on actual hardware if available.
 

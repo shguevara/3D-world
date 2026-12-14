@@ -1,6 +1,6 @@
 {
-  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
-  "date": "2026-12-14T09:55:11.088Z",
+  "revision": "40c8d0fcb635512763477941eb264fa5f9bf3483f88a3f72a9ea5d70f62a70b4",
+  "date": "2026-12-14T10:16:44.387Z",
   "browser": "156.0.8078.79",
   "view": {
     "width": 1366,
@@ -11,27 +11,27 @@
   "normal": {
     "count": 32,
     "simulationMs": {
-      "median": 12.3,
-      "p95": 17.3,
-      "max": 20.7
+      "median": 9.9,
+      "p95": 13,
+      "max": 13.3
     },
     "submitMs": {
-      "median": 13.1,
-      "p95": 19.4,
-      "max": 24.1
+      "median": 10.5,
+      "p95": 13.8,
+      "max": 14
     }
   },
   "stress": {
     "count": 32,
     "simulationMs": {
-      "median": 9.1,
-      "p95": 11,
-      "max": 17.4
+      "median": 9.9,
+      "p95": 10.3,
+      "max": 18.1
     },
     "submitMs": {
-      "median": 10.1,
-      "p95": 11.9,
-      "max": 18.8
+      "median": 10.6,
+      "p95": 11.2,
+      "max": 19.2
     }
   }
 }

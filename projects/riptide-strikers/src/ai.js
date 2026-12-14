@@ -1,4 +1,5 @@
 import { HALF, SIDE, clamp, dist, len, unit } from './roster.js'
+import { gateExit, gates } from './venues.js'
 import { water } from './tide.js'
 
 function seek(p, x, y) {
@@ -8,6 +9,10 @@ function seek(p, x, y) {
 }
 export function intercept(g, p) {
   const b = g.ball
+  if (b.lift) {
+    const out = gateExit(b.lift.side)
+    return { x: out.x + out.dx * 32, y: out.y + out.dy * 32 }
+  }
   if (b.ride) {
     const { end, dx, dy } = b.ride.w
     return { x: end.x + dx * 95, y: end.y + dy * 95 }
@@ -63,10 +68,37 @@ function goalkeep(g, p) {
     d = p.dir,
     goal = -HALF * d,
     coming = b.vx * d < 0
+  p.guard = 0
   if (b.owner === p) return { x: d, y: 0, pass: p.hold > 0.49, lob: true }
   const danger = coming && Math.abs(b.x - goal) < 239
   const predict = danger ? clamp(Math.abs((goal - b.x) / b.vx), 0, 0.052) : 0
-  const y = clamp(b.y * (danger ? 0.46 : 0.43) + b.vy * predict, -100, 100)
+  let y = clamp(b.y * (danger ? 0.46 : 0.43) + b.vy * predict, -100, 100)
+  // Read a bank only after it turns. A late ricochet or a moving keeper
+  // can still beat this forecast, especially at the near post.
+  if (
+    coming &&
+    ['Bank shot', 'Fire bank', 'Skyway'].includes(b.kind) &&
+    !b.lift &&
+    Math.abs(goal - b.x) < 313 &&
+    b.vy * b.y < 0
+  ) {
+    const t = clamp((goal - b.x) / b.vx - 0.032, 0, 0.42)
+    y = clamp(b.y + b.vy * t, -105, 105)
+  }
+  const read = g.reads[p.team]
+  if (
+    read?.count >= 2 &&
+    (b.owner?.charge > 0.25 || (!b.owner && coming && b.kind)) &&
+    b.last?.id === read.id &&
+    !b.lift &&
+    !b.ride
+  ) {
+    p.guard = read.lane
+    y = read.lane * 99
+    // A shot passing the center of this half with opposite lateral
+    // velocity is already bending away. Break the commitment and chase.
+    if (!b.owner && Math.abs(b.x - goal) < 243 && b.vy * read.lane < -75) y = b.y * 0.62
+  }
   const advance = b.owner && b.owner.team !== p.team && Math.abs(b.x - goal) < 187
   const target = goal + d * (advance ? 80 : 29)
   if (p.dive > 0) return { x: 0, y: p.diveY }
@@ -107,6 +139,40 @@ function attack(g, p) {
     }
   }
   const plan = p.plan
+  // The pier favors bank shots. At night look for the home vortex
+  // from the defensive half, unless a defender guards the other end.
+  if (g.venue && !plan.route && !p.charge) {
+    const gate = gates[p.team],
+      exit = gates[1 - p.team]
+    if (
+      g.venue === 1 &&
+      left > 300 &&
+      left < 940 &&
+      plan.combo < (p.role === 1 ? 0.38 : 0.17) &&
+      p.hold > 0.08
+    )
+      plan.route = 'bank'
+    if (
+      g.venue === 2 &&
+      p.x * d < 15 &&
+      dist(p, gate) < 435 &&
+      rivals.every((q) => dist(q, exit) > 95) &&
+      plan.combo < (p.role === 2 ? 0.48 : 0.22) &&
+      p.hold > 0.08
+    )
+      plan.route = 'gate'
+  }
+  if (plan.route) {
+    const fire = p.charge >= (near < 102 || plan.route === 'gate' ? 0.12 : 0.49)
+    return {
+      x: 0,
+      y: 0,
+      aim: plan.route === 'gate' ? 0 : def && def.y > p.y ? -1 : 1,
+      shoot: !fire,
+      release: fire,
+      lob: true
+    }
+  }
   const room = def ? Math.sign(p.y - def.y) || plan.drift : plan.drift
   // Carve down an open lane under pressure; the forward tangent is assisted.
   if (!p.charge && p.hold > 0.28 && p.cool <= 0 && left > 240 && near < 142 && plan.combo < 0.27) {
@@ -171,6 +237,12 @@ export function decide(g, p) {
   }
   const point = intercept(g, p)
   if (g.chasers[p.team] === p || (dist(p, b) < 131 && !b.owner)) {
+    if (b.lift) {
+      const command = seek(p, point.x, point.y)
+      if (dist(p, point) < 72 && b.lift.time > 0.6 && !p.cool)
+        return { x: d, y: -point.y / 630, slide: true }
+      return command
+    }
     const danger = b.owner && !b.owner.keeper
     const ai = seek(p, point.x, point.y)
     if (danger) {

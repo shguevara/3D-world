@@ -109,7 +109,7 @@ export class Practice extends Match {
         cmd = {
           x: 0,
           y: 0,
-          aim: i.y || 0,
+          aim: i.aim ?? i.y ?? 0,
           pass: index === 0 && i.pass && b.owner === p && this.stats.passes[0] === this.startPasses,
           slide: index === 1 && i.slide,
           shoot: index === 3 && i.shoot,

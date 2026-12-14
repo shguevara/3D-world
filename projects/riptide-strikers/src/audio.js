@@ -6,15 +6,15 @@ export class Sound {
     this.next = 0
     this.steps = 0
   }
-  wake() {
+  wake(destination = null) {
     if (!window.AudioContext || !this.prefs.sound) return
     if (!this.ctx) {
-      const c = (this.ctx = new AudioContext())
+      const c = (this.ctx = destination?.context || new AudioContext())
       this.out = c.createGain()
       this.out.gain.value = 0.52
       const limiter = c.createDynamicsCompressor()
       this.out.connect(limiter)
-      limiter.connect(c.destination)
+      limiter.connect(destination || c.destination)
       this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate)
       const samples = this.noise.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
@@ -68,6 +68,37 @@ export class Sound {
     const hit = (vol = 1) => {
       this.tone(163, 43, 0.21, 0.59 * vol)
       this.hiss(1800, 0.16, 0.4 * vol)
+    }
+    if (name === 'bankShot') {
+      hit(0.82)
+      this.tone(245, 735, 0.29, 0.2, 'triangle')
+    }
+    if (name === 'fireBank') {
+      hit(1.1)
+      for (let j = 0; j < 3; j++)
+        this.tone(740 * (1 + 0.5 * j), 730 + 370 * j, 0.37, 0.13, 'sine', j * 0.038)
+      this.hiss(1400, 0.66, 0.41, 0.02, 0.09, true)
+    }
+    if (name === 'lift') {
+      for (const [i, f] of [247, 370, 494, 740, 988].entries())
+        this.tone(f, f * 1.5, 0.3, 0.13, 'triangle', i * 0.085)
+      this.hiss(315, 0.72, 0.31, 0.01, 0.32, true)
+    }
+    if (name === 'electric' || name === 'landing') {
+      hit(1.15)
+      this.tone(940, 119, 0.43, 0.24, 'triangle')
+      this.hiss(3400, 0.54, 0.41)
+    }
+    if (name === 'champion') {
+      for (const [i, f] of [
+        392, 494, 587, 784, 0, 740, 784, 988, 1175, 988, 1175, 1568
+      ].entries()) {
+        if (!f) continue
+        const dt = 0.73 + i * 0.118
+        this.tone(f, f, i === 11 ? 1.3 : 0.41, 0.18, 'triangle', dt)
+        this.tone(f * 0.5, f * 0.501, 0.59, 0.083, 'square', dt)
+        if (i % 3 === 0) this.hiss(576, 1.27, 0.45, dt, 0.15, true)
+      }
     }
     if (name === 'call' || name === 'prime') this.tone(550, 940, 0.18, 0.13)
     if (name === 'finish' || name === 'oneTwo' || name === 'replay') {
@@ -160,11 +191,31 @@ export class Sound {
     if (now - this.next > 0.25) this.next = now
     const delay = Math.max(0, this.next - now),
       i = this.beat++ % 64
-    this.next += 0.1132
+    const venue = g.venue || 0
+    const urgent = (g.remaining < 15 || g.extra) && !g.practice
+    this.next += [0.1132, 0.121, 0.1056][venue] * (urgent ? 0.917 : 1)
     if (i % 16 === 0) this.hiss(680, 2.41, 0.086, delay, 0.25)
     if (!this.prefs.music) return
     // Syncopated 16-step ostinato over four chords, with a plucked lead.
-    const base = [146.83, 116.54, 174.61, 130.81][i >> 4]
+    const base = [
+      [146.83, 116.54, 174.61, 130.81],
+      [130.81, 164.81, 110, 98],
+      [123.47, 98, 146.83, 110]
+    ][venue][i >> 4]
+    if (venue === 1 && i % 4 === 2) {
+      const f = base * [3, 4, 5, 6][(i >> 2) % 4]
+      this.tone(f * 1.03, f, 0.44, 0.094, 'sine', delay)
+      this.tone(f * 2.01, f * 2, 0.19, 0.04, 'triangle', delay)
+    }
+    if (venue === 2 && i % 2 === 1) {
+      const f = base * [2, 3, 4, 5, 6, 4, 3, 4][(i >> 1) % 8]
+      this.tone(f * 1.01, f, 0.18, 0.056, 'triangle', delay)
+      if (i % 16 === 15) this.hiss(670, 0.42, 0.079, delay, 0.15, true)
+    }
+    if (urgent) {
+      if (i % 4 === 2) this.tone(96, 39, 0.18, 0.19, 'sine', delay)
+      if (i % 8 === 7 || i % 16 > 12) this.hiss(2550, 0.126, 0.09, delay)
+    }
     if ([0, 3, 6, 8, 11, 14].includes(i % 16)) {
       const f = base * (i % 8 === 6 ? 1 : 0.5)
       this.tone(f, f, 0.33, 0.185, 'triangle', delay)
@@ -178,7 +229,7 @@ export class Sound {
       4, 0
     ]
     if (i % 2 === 0 && melody[i / 2]) {
-      const f = base * melody[i / 2]
+      const f = base * melody[i / 2] * [1, 1.5, 1][venue]
       this.tone(f * 1.012, f, 0.29, 0.06, 'triangle', delay)
       this.tone(f * 2, f * 2, 0.11, 0.016, 'sine', delay)
     }

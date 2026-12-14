@@ -1,39 +1,49 @@
 
-> riptide-strikers@1.1.0 test
+> riptide-strikers@1.2.0 test
 > node --test tests/*.test.js
 
-✔ one-two queues on the intended receiver, then returns control and the ball (8.645224ms)
-✔ return pass cannot pull the ball out of a rival wake (0.647168ms)
-✔ an early slide kick goes low, the late window activates the owner’s skill (3.409817ms)
-✔ a clash breaks an armed finish without destroying the rolling ball (1.465836ms)
-✔ practice holds for an input and retries an early kick without losing the lesson (1.442291ms)
-✔ practice advances through four real match interactions including a keeper (2.632911ms)
-✔ replay snapshots preserve air height, exact goal crossing and immutable runner positions (10.81824ms)
-✔ rolling history bounds memory and discards earlier plays on a new kickoff (87.722498ms)
-✔ down, tap and release reach the next 120 Hz tick once (2.587273ms)
-✔ passes reach the directed receiver while direction stays held, low and lofted (16.75661ms)
-✔ switch picks another runner and a buffered volley fires on receipt (0.578395ms)
-✔ steering bends a slide, exits along the visible tangent, then expires (2.053014ms)
-✔ contact turns a tackle into a ride and releases a recovering rival (1.935127ms)
-✔ head-on slides spill both players and keep their unused paths (0.205281ms)
-✔ low ball rides a rival wake. A carried ball and a high lob bypass it (0.460336ms)
-✔ a crossing wake reroutes the ball exactly once per route and boosts the exit (0.695412ms)
-✔ a dormant slide can turn an incoming ball into a goal for either team (0.295407ms)
-✔ surge has a warning, alternates, changes acceleration and ball travel, supercharges a wake (0.380906ms)
-✔ Cyclone curls back and its release window adds speed (0.27761ms)
-✔ Skyfall clears a defender and its splash stuns a nearby outfielder (0.179662ms)
-✔ Breaker knocks through the first outfielder and continues toward goal (0.109345ms)
-✔ boards, crossbar and ground redirect the ball, a low shot scores (0.148815ms)
-✔ keeper catches a central shot and distributes it (1.757508ms)
-✔ a tie goes to golden goal, then a single goal ends the match (0.25798ms)
-✔ an unattended game still has attacks, tackles and recoveries by autonomous players (98.834422ms)
-✔ 24 seeded matches finish with bounded bodies, AI shots, varied results and repeatable state (1216.034449ms)
-✔ timed volley converts an airborne drive into the defender’s special (4.156596ms)
-ℹ tests 27
+✔ one-two queues on the intended receiver, then returns control and the ball (17.42088ms)
+✔ return pass cannot pull the ball out of a rival wake (2.753815ms)
+✔ an early slide kick goes low, the late window activates the owner’s skill (6.417878ms)
+✔ a clash breaks an armed finish without destroying the rolling ball (4.879672ms)
+✔ practice holds for an input and retries an early kick without losing the lesson (1.706652ms)
+✔ practice advances through four real match interactions including a keeper (3.592193ms)
+✔ replay snapshots preserve air height, exact goal crossing and immutable runner positions (21.787936ms)
+✔ rolling history bounds memory and discards earlier plays on a new kickoff (207.048059ms)
+✔ down, tap and release reach the next 120 Hz tick once (9.852953ms)
+✔ passes reach the directed receiver while direction stays held, low and lofted (23.214004ms)
+✔ switch picks another runner and a buffered volley fires on receipt (4.3108ms)
+✔ steering bends a slide, exits along the visible tangent, then expires (5.599249ms)
+✔ contact turns a tackle into a ride and releases a recovering rival (2.332538ms)
+✔ head-on slides spill both players and keep their unused paths (0.249157ms)
+✔ low ball rides a rival wake. A carried ball and a high lob bypass it (0.315778ms)
+✔ a crossing wake reroutes the ball exactly once per route and boosts the exit (2.22812ms)
+✔ a dormant slide can turn an incoming ball into a goal for either team (0.559997ms)
+✔ surge has a warning, alternates, changes acceleration and ball travel, supercharges a wake (0.5818ms)
+✔ Cyclone curls back and its release window adds speed (7.388876ms)
+✔ Skyfall clears a defender and its splash stuns a nearby outfielder (0.272422ms)
+✔ Breaker knocks through the first outfielder and continues toward goal (0.175585ms)
+✔ boards, crossbar and ground redirect the ball, a low shot scores (0.209207ms)
+✔ keeper catches a central shot and distributes it (2.078374ms)
+✔ a tie goes to golden goal, then a single goal ends the match (0.202286ms)
+✔ an unattended game still has attacks, tackles and recoveries by autonomous players (244.98623ms)
+✔ 24 seeded matches finish with bounded bodies, AI shots, varied results and repeatable state (1320.766045ms)
+✔ timed volley converts an airborne drive into the defender’s special (0.640779ms)
+✔ released direction and bank modifier survive a fast key-up before the next tick (2.534985ms)
+✔ bank prediction reaches the specified wall then the opposite post on either end (2.608025ms)
+✔ fire rails exclude lofts, slow balls and hits outside their strip (0.203618ms)
+✔ each Skyway travels visibly above midfield, can charge, and cannot immediately loop (0.817777ms)
+✔ a wake at the exit takes a Skyway immediately and can turn the shot back (0.526937ms)
+✔ keeper anticipates a repeated scorer and leaves the opposite side open (0.306404ms)
+✔ the opener stays repeatable, the third identical Cyclone is saved (212.670744ms)
+✔ skipping a celebration hands kickoff to the captain without spending live time (0.561309ms)
+✔ cup progress survives reload, counts a trophy once and ignores retries and exhibitions (2.259127ms)
+✔ unavailable or corrupt storage still allows local progression (0.359844ms)
+ℹ tests 37
 ℹ suites 0
-ℹ pass 27
+ℹ pass 37
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 1433.032324
+ℹ duration_ms 1714.889093

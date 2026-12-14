@@ -1,6 +1,6 @@
 {
   "name": "riptide-strikers",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,11 @@
     "endurance": "node tests/endurance.js",
     "input": "node tests/latency.js",
     "drills": "node tests/features.js",
-    "replay": "node tests/replay-timing.js"
+    "replay": "node tests/replay-timing.js",
+    "cup": "node tests/cup.js",
+    "export": "node tests/export.js",
+    "series": "node tests/series.js",
+    "arenas": "node tests/arena-timing.js"
   },
   "devDependencies": {
     "@fontsource/barlow": "^5.3.1",

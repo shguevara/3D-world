@@ -1,6 +1,6 @@
 {
-  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
-  "date": "2026-12-14T09:54:47.581Z",
+  "revision": "40c8d0fcb635512763477941eb264fa5f9bf3483f88a3f72a9ea5d70f62a70b4",
+  "date": "2026-12-14T10:15:30.989Z",
   "browser": "156.0.8078.79",
   "view": {
     "width": 1366,
@@ -11,7 +11,7 @@
   "rounds": [
     {
       "seed": 1,
-      "elapsedSec": 109.71039999999851,
+      "elapsedSec": 109.89660000000148,
       "clockSec": 90.00000000001769,
       "state": "result",
       "score": [
@@ -26,6 +26,16 @@
         "rides": [
           10,
           11
+        ],
+        "goals": [
+          0,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
         ],
         "skills": [
           0,
@@ -61,14 +71,20 @@
           2,
           0
         ],
-        "banks": 33
+        "banks": 33,
+        "bankShots": [
+          0,
+          0
+        ],
+        "rails": 0,
+        "flights": 0
       },
       "title": "Victory!",
       "audio": "running"
     },
     {
       "seed": 3,
-      "elapsedSec": 112.55310000000149,
+      "elapsedSec": 112.356,
       "clockSec": 94.1916666666877,
       "state": "result",
       "score": [
@@ -83,6 +99,16 @@
         "rides": [
           15,
           14
+        ],
+        "goals": [
+          2,
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
         ],
         "skills": [
           2,
@@ -118,7 +144,13 @@
           3,
           2
         ],
-        "banks": 34
+        "banks": 34,
+        "bankShots": [
+          0,
+          0
+        ],
+        "rails": 0,
+        "flights": 0
       },
       "title": "Victory!",
       "audio": "running"

@@ -1,3 +1,4 @@
+import { Movie, videoType } from './movie.js'
 import { drawReplay } from './replay-scene.js'
 import { CAST, TEAMS, clamp } from './roster.js'
 import { svg } from './menus.js'
@@ -30,13 +31,14 @@ export class Replay {
     this.view = reduced ? 2 : 0
     this.speed = 0
     this.reduced = reduced
+    this.saveName = videoType(sound.prefs.sound) ? 'Save clip' : 'Save frame'
     root.hidden = false
     root.innerHTML = `
       <div class="film-heading">
         <div class="film-tag"><i></i> GOAL REPLAY</div>
         <div class="film-title"></div>
       </div>
-      <div class="film-exit">${button('close', svg('back'), 'Close replay (Esc)')}</div>
+      <div class="film-exit">${button('save', svg('download') + this.saveName, this.saveName + ' (V)')}${button('close', svg('back'), 'Close replay (Esc)')}</div>
       <div class="film-controls">
         <div class="film-strip">
           ${button('prev', '‹', 'Previous goal')}
@@ -59,7 +61,7 @@ export class Replay {
       if (b) this.action(b.dataset.review)
     }
     root.onpointerdown = (e) => {
-      if (e.target !== root) return
+      if (e.target !== root || this.movie) return
       this.drag = [e.clientX, e.clientY, this.orbit.yaw, this.orbit.pitch]
       root.setPointerCapture(e.pointerId)
     }
@@ -74,7 +76,7 @@ export class Replay {
       this.drag = null
     }
     root.onwheel = (e) => {
-      if (e.target !== root) return
+      if (e.target !== root || this.movie) return
       e.preventDefault()
       this.orbit.distance = clamp(this.orbit.distance + e.deltaY * 0.63, 410, 1270)
       this.dirty = true
@@ -134,7 +136,37 @@ export class Replay {
       playing ? 'pause' : this.t >= this.clip.duration ? 'restart' : 'play'
     )
   }
+  progress(t) {
+    this.root.querySelector('.film-hint').textContent =
+      'Exporting  ' + Math.floor((100 * t) / this.clip.duration) + '%'
+  }
+  releaseMovie(label) {
+    this.movie = null
+    this.bar.disabled = false
+    this.root.classList.remove('exporting')
+    this.button('save').innerHTML = svg('download') + this.saveName
+    this.button('save').ariaLabel = this.saveName + ' (V)'
+    const hint = this.root.querySelector('.film-hint')
+    hint.textContent = label
+    this.expireHint = setTimeout(() => {
+      hint.textContent = 'Drag to orbit'
+    }, 2500)
+  }
   action(key) {
+    if (key === 'save') {
+      if (this.movie) return this.movie.cancel()
+      this.setPlaying(false)
+      clearTimeout(this.expireHint)
+      this.bar.disabled = true
+      this.drag = null
+      this.root.classList.add('exporting')
+      this.button('save').innerHTML = svg('back') + 'Cancel'
+      this.button('save').ariaLabel = 'Cancel export'
+      this.movie = new Movie(this, speeds[this.speed])
+      this.movie.start()
+      return
+    }
+    if (this.movie && key !== 'close') return
     if (key === 'close') {
       this.close()
       return
@@ -164,6 +196,7 @@ export class Replay {
       ArrowUp: 'prev',
       ArrowDown: 'next',
       KeyC: 'camera',
+      KeyV: 'save',
       KeyS: 'speed',
       Space: 'play'
     }
@@ -174,6 +207,14 @@ export class Replay {
     const { duration, impact } = this.clip
     const before = this.t
     if (this.playing) this.t = Math.min(duration, before + dt * speeds[this.speed])
+    if (this.playing && this.t > before) {
+      for (const frame of this.clip.frames) {
+        const time = frame.time - this.clip.first
+        if (time > this.t) break
+        if (time > before)
+          for (const cue of frame.cues || []) if (cue !== 'goal') this.sound.event(cue)
+      }
+    }
     if (before < impact && this.t >= impact) this.sound.event('goal')
     if (this.t >= duration) this.setPlaying(false)
     this.bar.value = (this.t * 1000) / duration
@@ -184,6 +225,8 @@ export class Replay {
     this.dirty = false
   }
   dispose() {
+    this.movie?.cancel()
+    clearTimeout(this.expireHint)
     for (const prop of [
       'onclick',
       'onwheel',

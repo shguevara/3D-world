@@ -1,3 +1,4 @@
+import { venues, gates, RAIL } from './venues.js'
 // Perspective stadium for highlights. Angles and positions are in world units.
 // The same articulated sprites are billboarded into a depth-sorted 3D scene.
 import { atTime } from './highlights.js'
@@ -91,14 +92,14 @@ function painter(c, cam) {
   }
   return { c, cam, surface, bar, strip }
 }
-function surroundings(P, art) {
+function surroundings(P, art, venue) {
   const { c, cam, surface, bar } = P
   const h = clamp(cam.horizon, -90, 305)
   const shift = Math.sin(cam.yaw) * 265
   c.fillStyle = '#03418c'
   c.fillRect(0, 0, 1600, 900)
-  c.drawImage(art.bay, 0, 0, 2172, 418, -288 + shift, h - 319, 2176, 319)
-  c.drawImage(art.bay, 0, 418, 2172, 306, 0, h, 1600, 900 - h)
+  c.drawImage(art.sky(venue), 0, 0, 2172, 418, -288 + shift, h - 319, 2176, 319)
+  c.drawImage(art.sky(venue), 0, 418, 2172, 306, 0, h, 1600, 900 - h)
   const rnd = random(314)
   for (const side of [-1, 1]) {
     for (const [axis, length, span] of [
@@ -158,7 +159,7 @@ const grains = (() => {
   const r = random(956)
   return Array.from({ length: 600 }, () => [r() * 1360 - 680, r() * 790 - 395, r() * 15 + 2, r()])
 })()
-function field(P, t) {
+function field(P, t, venue) {
   const { c, cam, surface, bar, strip } = P
   const rect = (x, y, u, v) => [
     [x, y],
@@ -167,7 +168,7 @@ function field(P, t) {
     [x, v]
   ]
   surface('#04374f', ...rect(-700, -410, 700, 410))
-  surface(ramp(c, 0, 150, 0, 860, '#54d4aa', '#10b8a2', '#007f89'), ...rect(-692, -406, 692, 406))
+  surface(ramp(c, 0, 150, 0, 860, ...venues[venue].pitch), ...rect(-692, -406, 692, 406))
   for (let k = -7; k < 7; k += 2) surface('#005c7629', ...rect(k * 93, -405, (k + 1) * 93, 405))
   for (let i = -8; i <= 8; i++) bar('#fff1', 1, [-690, i * 47], [690, i * 47])
   for (let i = -14; i <= 14; i++) bar('#fff1', 1, [i * 47, -405], [i * 47, 405])
@@ -190,6 +191,24 @@ function field(P, t) {
     strip(paint, 3.5, v)
   }
   arc(0, 127, tau, 0)
+  if (venue === 1)
+    for (let d of [-1, 1]) {
+      bar('#ff741a', 15, [-RAIL, d * 380, 2], [RAIL, d * 380, 2])
+      bar('#fffbae', 6, [-RAIL, d * 380, 4], [RAIL, d * 380, 4])
+    }
+  if (venue === 2)
+    for (let j = 0; j < 2; j++) {
+      const { x, y } = gates[j]
+      for (let k = 0; k < 4; k++) {
+        const v = []
+        for (let i = 0; i <= 28; i++) {
+          const a = (k * tau) / 4 + i * 0.102 - t * 2.5,
+            r = 64 - 2 * i
+          v.push([x + Math.cos(a) * r, y + Math.sin(a) * r, 1])
+        }
+        strip(j ? '#ff72fb' : '#42ffed', 6, v)
+      }
+    }
   for (const d of [1, -1]) {
     for (const [x, y] of [
       [447, 220],
@@ -282,8 +301,8 @@ export function drawReplay(c, art, clip, t, orbit) {
   c.save()
   c.lineCap = 'round'
   c.lineJoin = 'round'
-  surroundings(P, art)
-  field(P, scene.time)
+  surroundings(P, art, clip.venue)
+  field(P, scene.time, clip.venue)
   waterLines(P, scene)
   const sorted = scene.players
     .map((p) => ({ p, pt: cam.point(p.x, p.y) }))
@@ -306,7 +325,17 @@ export function drawReplay(c, art, clip, t, orbit) {
   const point = (q) => [q.x, q.y, q.z + 15]
   const special = TYPES[b.id % 4]?.skill === b.kind
   const tint =
-    b.kind === 'wake' ? (b.perfect ? yellow : aqua) : special ? TYPES[b.id % 4].color : white
+    b.kind === 'Fire bank'
+      ? '#ff9a18'
+      : b.kind === 'Skyway'
+        ? aqua
+        : b.kind === 'wake'
+          ? b.perfect
+            ? yellow
+            : aqua
+          : special
+            ? TYPES[b.id % 4].color
+            : white
   if (!b.held && scene.after < 0.25) {
     const n = special ? 18 : 10
     for (let i = Math.max(1, scene.index - n + 1); i <= scene.index; i++) {

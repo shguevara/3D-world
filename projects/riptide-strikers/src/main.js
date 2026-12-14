@@ -1,3 +1,5 @@
+import { localCup } from './cup.js'
+import { tour, posters } from './menus.js'
 import { Match } from './match.js'
 import { STEP } from './roster.js'
 import { Renderer, loadArt } from './render.js'
@@ -21,6 +23,8 @@ const prefs = {
 try {
   Object.assign(prefs, JSON.parse(localStorage.getItem('riptide-settings') || '{}'))
 } catch {}
+const cup = localCup()
+let stop = cup.next
 const sound = new Sound(prefs)
 const input = new Input()
 let g,
@@ -37,8 +41,13 @@ let history = new Highlights(),
   replay = null
 const running = () => g && !modal && !replay
 function gameStep(command) {
+  const start = g.eventId
   g.step(command)
-  if (!g.practice) history.sample(g)
+  if (!g.practice) {
+    if (g.eventId > start && (g.phase === 'goal' || g.phase === 'play'))
+      for (const e of g.events.slice(start - g.eventId)) history.cues.push(e.name)
+    history.sample(g)
+  }
 }
 function showReplay() {
   if (replay || !g || !history.clips.length) return
@@ -109,22 +118,35 @@ function display(next = '', focus) {
   $('#tools [data-act=pause]').hidden = !g
   $('#tools [data-act=settings]').hidden = !!g
   const hasFilm = !!history.clips.length
+  if (next === 'cup') {
+    if (!focus) focus = 'race'
+    art.then((a) => {
+      if (modal === 'cup') posters(dialog, a)
+    })
+  }
+  document.body.classList.toggle('tour', next === 'cup')
   $('#goalReplay').hidden = !!next || !g || g.phase !== 'goal'
   dialog.className =
-    next === 'guide'
-      ? ''
-      : 'compact' + (hasFilm && ['pause', 'results'].includes(next) ? ' with-film' : '')
+    next === 'cup'
+      ? 'tour-panel'
+      : next === 'results' && g.cup
+        ? 'round-panel'
+        : next === 'guide'
+          ? ''
+          : 'compact' + (hasFilm && ['pause', 'results'].includes(next) ? ' with-film' : '')
   menu.inert = !!next
   dialog.innerHTML =
-    next === 'guide'
-      ? guide(input.usingPad)
-      : next === 'settings'
-        ? settings(prefs)
-        : next === 'pause'
-          ? pause(hasFilm, g.practice)
-          : next === 'results'
-            ? results(g, hasFilm)
-            : ''
+    next === 'cup'
+      ? tour(cup, stop, input.usingPad)
+      : next === 'guide'
+        ? guide(input.usingPad)
+        : next === 'settings'
+          ? settings(prefs)
+          : next === 'pause'
+            ? pause(hasFilm, g.practice)
+            : next === 'results'
+              ? results(g, hasFilm, cup)
+              : ''
   dialog.scrollTop = 0
   input.clear()
   acc = 0
@@ -143,16 +165,20 @@ function pauseMatch() {
   stack = []
   display('pause')
 }
-async function start(practice = false) {
+async function start(practice = false, venue = 0, inCup = false, exhibition = false) {
   if (loading) return
   loading = true
   try {
     if (!renderer) renderer = new Renderer($('#field'), await art)
-    g = practice ? new Practice() : new Match()
+    g = practice ? new Practice() : new Match(Date.now(), venue, inCup)
+    g.exhibition = exhibition
+    renderer.art.ground(venue)
     history = new Highlights()
     if (!practice) history.sample(g)
     stack = []
     renderer.reset()
+    sound.beat = 0
+    sound.next = 0
     display()
     render(0)
   } catch (err) {
@@ -164,8 +190,26 @@ async function start(practice = false) {
 }
 function action(act) {
   sound.wake()
-  if (act !== 'sound') sound.event('click')
+  if (act !== 'sound' && act !== 'continue') sound.event('click')
+  if (/^stop[012]$/.test(act)) {
+    stop = Number(act.slice(-1))
+    display('cup', 'race')
+    return
+  }
   switch (act) {
+    case 'cup':
+      g = null
+      history = new Highlights()
+      stack = []
+      stop = cup.next
+      display('cup')
+      break
+    case 'race':
+      start(false, stop, stop === cup.next, stop !== cup.next)
+      break
+    case 'continue':
+      action('cup')
+      break
     case 'practice':
       start(true)
       break
@@ -173,9 +217,11 @@ function action(act) {
       showReplay()
       break
     case 'play':
+      start()
+      break
     case 'restart':
     case 'rematch':
-      start(act === 'restart' && g?.practice)
+      start(act === 'restart' && g?.practice, g?.venue, g?.cup, g?.exhibition)
       break
     case 'guide':
     case 'settings':
@@ -183,7 +229,8 @@ function action(act) {
       display(act)
       break
     case 'back':
-      display(stack.pop() || '')
+      if (modal === 'cup') action('title')
+      else display(stack.pop() || '')
       break
     case 'resume':
       display()
@@ -220,6 +267,17 @@ function navigate(key) {
     )
     return
   }
+  if (modal === 'cup') {
+    if (['left', 'right'].includes(key)) {
+      action('stop' + ((stop + (key === 'left' ? 2 : 1)) % 3))
+      return
+    }
+    if (key === 'escape' || key === 'pause') {
+      action('title')
+      return
+    }
+  }
+  if (['left', 'right'].includes(key)) return
   if (key === 'escape' || key === 'pause') {
     if (modal === 'results') return
     if (modal === 'guide' || modal === 'settings') action('back')
@@ -239,7 +297,7 @@ function navigate(key) {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button')
-  if (!b) return
+  if (!b?.dataset.act) return
   action(b.dataset.act)
   if (!modal) b.blur()
 })
@@ -274,6 +332,11 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (!running()) {
+    if (modal === 'cup' && ['ArrowLeft', 'ArrowRight'].includes(code)) {
+      e.preventDefault()
+      if (!e.repeat) navigate(code === 'ArrowLeft' ? 'left' : 'right')
+      return
+    }
     if (code === 'Tab' && modal) {
       e.preventDefault()
       navigate(e.shiftKey ? 'up' : 'down')
@@ -305,7 +368,13 @@ function render(dt) {
   renderer.paint(g, dt, events, prefs.still, input.usingPad)
   $('#goalReplay').hidden = g.practice || g.phase !== 'goal' || !!modal
   sound.play(g)
-  if (g.phase === 'result') display('results')
+  if (g.phase === 'result') {
+    if (g.cup) {
+      cup.record(g)
+      if (g.score[0] > g.score[1] && g.venue === 2) sound.event('champion')
+    }
+    display('results')
+  }
 }
 function tick(now) {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000))
@@ -354,8 +423,8 @@ if (test) {
     freeze(v) {
       frozen = v
     },
-    reset(seed) {
-      g = new Match(seed)
+    reset(seed, venue = 0, inCup = false) {
+      g = new Match(seed, venue, inCup)
       history = new Highlights()
       history.sample(g)
       renderer.reset()

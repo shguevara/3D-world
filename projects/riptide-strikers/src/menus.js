@@ -1,3 +1,4 @@
+import { venues } from './venues.js'
 import { TEAMS } from './roster.js'
 export const svg = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>'
 const button = (action, icon, name, primary = false) =>
@@ -20,6 +21,7 @@ const controls = [
   ['Move & aim', 'WASD / ↑ ← ↓ →', 'Left stick'],
   ['Pass / switch', 'J', 'A'],
   ['Lofted pass', 'Shift + J', 'LB + A'],
+  ['Bank shot', 'Shift + K', 'LB + X'],
   ['Shoot / volley', 'K', 'X'],
   ['Slide / ride', 'Space', 'B'],
   ['Pause', 'Esc', 'Start']
@@ -95,7 +97,7 @@ export function pause(hasFilm, practice = false) {
     '</div>'
   )
 }
-export function results(g, hasFilm) {
+export function results(g, hasFilm, cup) {
   if (g.practice) {
     return (
       header('Practice clear!', false) +
@@ -119,6 +121,7 @@ export function results(g, hasFilm) {
       '</div>'
     )
   }
+  if (g.cup) return roundResult(g, hasFilm, cup)
   const stat = (name, s, cls = '') =>
     '<div class="stat ' + cls + '"><b>' + s[0] + '</b>' + name + '<b>' + s[1] + '</b></div>'
   return (
@@ -138,8 +141,163 @@ export function results(g, hasFilm) {
     stat('Saves', g.stats.saves) +
     '<div class="actions">' +
     button('rematch', 'restart', 'Rematch', true) +
+    (g.exhibition ? button('cup', 'cup', 'Tide Cup') : '') +
     (hasFilm ? button('replay', 'camera', 'Goal replays') : '') +
     button('title', 'home', 'Main menu') +
     '</div>'
+  )
+}
+
+const trophy = '<img class="trophy" alt="" src="assets/trophy.svg">'
+const place = ['Opener', 'Round two', 'Final']
+function adapt(text, pad) {
+  return pad ? text.replaceAll('Shift', 'LB').replace(/\bK\b/g, 'X') : text
+}
+export function tour(cup, selected, pad) {
+  const e = venues[selected],
+    done = cup.scores.length === 3
+  const total = cup.titles
+  const upcoming = selected === cup.next
+  return (
+    '<div class="cup-header">' +
+    trophy +
+    '<div>' +
+    header('Tide Cup') +
+    '<p>' +
+    (done
+      ? 'Cup won! Start another run or play any exhibition.'
+      : 'Beat the Orcas at all three stops. Retry any loss.') +
+    '</p></div>' +
+    '<strong class="records">' +
+    svg('cup') +
+    total +
+    ' ' +
+    (total === 1 ? 'title' : 'titles') +
+    '</strong></div>' +
+    '<div class="stages">' +
+    venues
+      .map((v, i) => {
+        const scored = cup.scores[i]
+        const note = scored ? scored.join(' – ') + '  ✓' : i === cup.next ? 'UP NEXT' : place[i]
+        return (
+          '<button data-act="stop' +
+          i +
+          '" class="stage stage-' +
+          i +
+          '" aria-pressed="' +
+          (i === selected) +
+          '">' +
+          '<canvas width="700" height="502" aria-hidden="true"></canvas>' +
+          '<span class="stop">' +
+          (i + 1) +
+          '</span><span class="stage-flag">' +
+          note +
+          '</span>' +
+          '<b>' +
+          v.name +
+          '</b><span class="stop-sub">' +
+          v.hour +
+          ' &nbsp; / &nbsp; ' +
+          ['Wake relay', 'Fire banks', 'Skyways'][i] +
+          '</span></button>'
+        )
+      })
+      .join('') +
+    '</div>' +
+    '<div class="cup-bottom"><div class="scout"><span class="portrait" style="background-position:' +
+    ((e.captain - 4) * 100) / 3 +
+    '% 100%"></span><div>' +
+    '<h3>' +
+    e.subtitle +
+    '</h3><p>' +
+    adapt(e.tip, pad) +
+    '</p></div></div>' +
+    '<div class="launch">' +
+    button(
+      'race',
+      upcoming ? 'cup' : 'play',
+      upcoming
+        ? done
+          ? 'New cup'
+          : selected === 2
+            ? 'Play final'
+            : 'Play round ' + (selected + 1)
+        : 'Exhibition',
+      true
+    ) +
+    '<p>' +
+    (upcoming
+      ? cup.persistent
+        ? 'Wins save on this device'
+        : 'Wins last until reload'
+      : 'Practice without changing cup progress') +
+    '</p></div></div>'
+  )
+}
+export function posters(dialog, art) {
+  for (const [i, canvas] of [...dialog.querySelectorAll('canvas')].entries()) {
+    const c = canvas.getContext('2d')
+    const [sx, sw] = [
+      [0, 866],
+      [170, 799],
+      [1231, 878]
+    ][i]
+    c.drawImage(art.sky(i), sx, 26, sw, (sw * 502) / 700, 0, 0, 700, 502)
+  }
+}
+function roundResult(g, hasFilm, cup) {
+  const win = g.score[0] > g.score[1],
+    champ = win && g.venue === 2
+  const t = venues[g.venue]
+  return (
+    '<div class="round-wrap' +
+    (champ ? ' champion' : '') +
+    '">' +
+    '<div class="round-art">' +
+    (champ
+      ? '<div class="prize">' + trophy + '</div>'
+      : '<div class="star-player"><span class="portrait" style="background-position:' +
+        ((win ? 0 : g.venue) * 100) / 3 +
+        '% ' +
+        (win ? 0 : 100) +
+        '%"></span></div>') +
+    '<div class="caps round-name">' +
+    (champ ? 'Tide Cup' : t.name) +
+    '</div>' +
+    '<div class="cup-scores">' +
+    venues
+      .map(
+        (e, i) =>
+          '<div><span>' +
+          e.name +
+          '</span><b>' +
+          (i < g.venue ? cup.scores[i]?.join(' – ') : i === g.venue ? g.score.join(' – ') : '—') +
+          '</b></div>'
+      )
+      .join('') +
+    '</div></div>' +
+    '<div class="round-data"><span class="caps result">Tide Cup &nbsp; / &nbsp; ' +
+    place[g.venue] +
+    '</span>' +
+    header(champ ? 'Champions!' : win ? 'Victory!' : 'Defeat', false) +
+    '<div class="score-line"><b>Suns</b> ' +
+    g.score.join(' – ') +
+    ' <b>Orcas</b></div>' +
+    '<p>' +
+    (champ
+      ? 'Three wins. The cup is yours!'
+      : win
+        ? 'Next up · ' + venues[g.venue + 1].name
+        : 'Your place is safe. Try this round again.') +
+    '</p>' +
+    '<div class="actions">' +
+    (champ
+      ? button('cup', 'cup', 'View cup', true)
+      : win
+        ? button('continue', 'play', 'Next round', true)
+        : button('rematch', 'restart', 'Retry', true)) +
+    (hasFilm ? button('replay', 'camera', 'Goal replays') : '') +
+    button('title', 'home', 'Main menu') +
+    '</div></div></div>'
   )
 }

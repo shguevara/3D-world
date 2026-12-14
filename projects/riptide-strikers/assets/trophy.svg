@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 248">
+  <defs>
+    <linearGradient id="metal">
+      <stop stop-color="#d86207"/>
+      <stop offset=".14" stop-color="#ffbc00"/>
+      <stop offset=".28" stop-color="#fff995"/>
+      <stop offset=".4" stop-color="#ffdc20"/>
+      <stop offset=".7" stop-color="#ff9b00"/>
+      <stop offset=".88" stop-color="#fff463"/>
+      <stop offset="1" stop-color="#e26800"/>
+    </linearGradient>
+    <linearGradient id="orb" x2=".55" y2="1">
+      <stop stop-color="#fffed2"/><stop offset=".3" stop-color="#ffeb42"/><stop offset=".73" stop-color="#ffaf09"/><stop offset="1" stop-color="#f46c07"/>
+    </linearGradient>
+    <path id="wing" d="M92 66 6 31q6 25 28 34l-15-2q11 22 31 27l-14-1q18 30 59 30l11-19z"/>
+    <path id="shine" fill="#ffffb4" d="M86 69 11 37l7 11zm-1 21L26 68l8 9zM49 96l12 10 31 2z"/>
+    <path id="star" fill="#fffef5" d="m0-22 4 17 15 5L4 4 0 22-4 4-19 0l15-5Z"/>
+  </defs>
+  <g stroke="#061839" stroke-width="6" stroke-linejoin="round" fill="url(#metal)">
+    <use href="#wing"/><use href="#wing" transform="translate(260 0) scale(-1 1)"/>
+    <path d="M114 131h33q-18 49 24 63v10H89v-10q43-13 25-63Z"/>
+    <path fill="#172e62" d="M77 195h106l17 31v12H60v-12z"/>
+    <path d="M65 219h130l5 11H60Z"/>
+    <path d="M66 68q64 30 128 0 6 68-64 91Q60 136 66 68Z"/>
+    <circle cx="130" cy="72" r="61" fill="url(#orb)"/>
+    <g stroke="#e07809" stroke-width="4" fill="none">
+      <path d="m95 23 16 14 40 2 13-16M72 86l19-6 20-43m74 56-16-11-18-43m-61 40 20 30 39 1 20-28M110 109l-8 16m47-15 7 15"/>
+      <path fill="#d56509" d="m131 47 23 18-9 26-29-1-8-28ZM77 47l13 2 3-13-9-3zm104-6-12-2 1 17 16 2zM80 99l8-8 15 19-8 7zM178 101l-8-11-13 22 6 5z"/>
+    </g>
+    <path d="M47 78q49 45 100 12 27-17 56-5-27 2-49 22l24-6q-12 28-48 43-63-12-83-66Z"/>
+    <path fill="#ffe535" d="M103 199h55v26h-55z" stroke-width="4"/>
+  </g>
+  <use href="#shine"/><use href="#shine" transform="translate(260 0) scale(-1 1)"/>
+  <path fill="#fffcc6" d="M62 94q38 26 83 4l26-8q-51 38-89 26zM81 71q2-37 47-52-53 4-47 52M98 192l21-17-6 14z"/>
+  <path fill="#e86200" d="m82 120 45 17 37-28-31 19z"/>
+  <path fill="#19255d" d="m130 201 3 7 9 1-7 5 3 8-8-5-8 5 3-8-7-5 9-1z"/>
+  <use href="#star" transform="translate(93 30)"/>
+  <use href="#star" transform="translate(175 93) scale(.68)"/>
+  <use href="#star" transform="translate(156 190) scale(.5)"/>
+</svg>

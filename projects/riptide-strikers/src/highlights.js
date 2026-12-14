@@ -8,6 +8,8 @@ function frame(g) {
   const { x, y, z, vx, vy, angle, kind, last, perfect, ride, owner } = g.ball
   return {
     time: g.time,
+    remaining: g.remaining,
+    venue: g.venue,
     tide: g.tide,
     ball: {
       x,
@@ -43,9 +45,11 @@ export class Highlights {
     this.clips = []
     this.lastTime = -1
     this.scored = false
+    this.cues = []
   }
   sample(g) {
     if (g.phase === 'ready') {
+      this.cues = []
       if (this.scored) {
         this.scored = false
         this.frames = []
@@ -58,6 +62,9 @@ export class Highlights {
     if (!goal && g.time - this.lastTime < 1 / 60 - 1e-6) return
     this.lastTime = g.time
     const f = frame(g)
+    // Cues are copied by the fixed tick before the display drains the queue.
+    f.cues = this.cues || []
+    this.cues = []
     if (goal) {
       // The live celebration parks the ball behind the line. Use the exact
       // crossing point here, then animate the net catching it in the tail.
@@ -69,6 +76,7 @@ export class Highlights {
     this.scored = true
     const first = this.frames[0].time
     const clip = {
+      venue: g.venue,
       frames: this.frames,
       goal: g.lastGoal,
       score: g.score.slice(),

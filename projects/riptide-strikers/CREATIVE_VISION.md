@@ -30,3 +30,9 @@ The selected idea grew into **Wake Relay**. A crossing slide can take over a rid
 A defender sliding into a shot now has a choice as soon as the ball catches. Leave the wake pointing upfield for a teammate, or wait for the gold flash and turn the save into a personal strike. The rival can still cross the line and steal the ball. A one-two offers a way around a dangerous route, but both passes have to survive.
 
 The live camera stays wide enough to see that choice coming. After a goal, an optional orbiting camera lets the player study where a shot changed course. The four practice drills isolate the timing decisions that happen in a fraction of a second during a match.
+
+## One rivalry over a day
+
+The Tide Cup tests whether the same three runners can keep inventing under changing conditions. Start with readable water in daylight. At sunset, the pier lights show which boards can turn a hurried clearance into a scoring attempt. At night, a pair of whirlpools sends a low ball flying across the pitch. The descending ball belongs to whoever planned the best wake at the exit.
+
+The opening pitch keeps its familiar green. Warm reflections pick out the live rails on the pier. Cyan and magenta spin against dark blue in the final, with gold reserved for the active landing. A post that beats a keeper twice becomes harder to exploit. A saved replay lets another person see how a long sequence of apparently lucky touches actually worked.

@@ -176,7 +176,7 @@ export function aimMarkers(c, g, pad, t) {
     box(c, yellow, x + 5, h + 13, 44, 5)
     box(c, white, x - 51 + 100 * (1 - p.slide / 0.39), h + 10, 4, 10)
   }
-  if ((p.charge && b.owner === p) || (ownSlide && b.ride.finish)) {
+  if ((p.charge && b.owner === p && !g.bankAim) || (ownSlide && b.ride.finish)) {
     const [x, y] = proj(650, shotLane(p, b.ride?.finish?.aim ?? g.aim), 28)
     const col = sweet(p.charge) || b.ride?.finish?.timed ? yellow : white
     const r = 17 + Math.sin(t * 9) * 2
@@ -235,6 +235,11 @@ const power = ['Cyclone', 'Breaker', 'Skyfall']
 const burst = [
   'launch',
   'superwake',
+  'bankShot',
+  'fireBank',
+  'lift',
+  'landing',
+  'electric',
   'crash',
   'impact',
   'clash',
@@ -330,6 +335,23 @@ export class Effects {
         life: 0.84
       }
     }
+    if (['bankShot', 'fireBank', 'lift', 'landing', 'electric'].includes(e.name)) {
+      const label = {
+        bankShot: e.gate ? 'SKY PASS' : e.perfect ? 'PERFECT BANK' : 'BANK SHOT',
+        fireBank: 'FIRE BANK!',
+        lift: 'SKYWAY!',
+        landing: e.perfect ? 'THUNDER STRIKE!' : 'SKYWAY EXIT',
+        electric: 'STORM CHARGE!'
+      }[e.name]
+      this.caption = {
+        label,
+        id: e.id,
+        team: e.team,
+        col: e.name === 'fireBank' ? '#ffae33' : e.perfect ? yellow : aqua,
+        life: 0.69
+      }
+      if (e.name === 'fireBank' || e.name === 'landing') this.trail = []
+    }
     if (e.name === 'oneTwo' || e.name === 'finish') {
       const combo = e.name === 'oneTwo'
       this.caption = {
@@ -354,13 +376,21 @@ export class Effects {
     const b = g.ball,
       fast = len(b.vx, b.vy) > 380 || b.ride
     const col =
-      b.kind === 'wake'
-        ? b.perfect
+      b.kind === 'Skyway'
+        ? b.perfect || b.lift?.hot
           ? yellow
-          : '#2efaff'
-        : power.includes(b.kind)
-          ? b.last.type.color
-          : '#efffff'
+          : '#59fff9'
+        : b.kind === 'Fire bank'
+          ? '#ff800d'
+          : b.kind === 'Bank shot'
+            ? '#ffef70'
+            : b.kind === 'wake'
+              ? b.perfect
+                ? yellow
+                : '#2efaff'
+              : power.includes(b.kind)
+                ? b.last.type.color
+                : '#efffff'
     this.trail = this.trail.filter((p) => (p.life -= dt) > 0)
     if (fast && !b.owner && g.phase === 'play') {
       const [x, y] = proj(b.x, b.y, b.z * 0.84 + 13)
@@ -394,7 +424,7 @@ export class Effects {
       if (spacing > 126 || spacing < 0.01) continue
       const k = a.life / a.max
       c.globalAlpha = k * 0.87
-      const strong = power.includes(b.kind) || b.kind === 'wake'
+      const strong = power.includes(b.kind) || ['wake', 'Fire bank', 'Skyway'].includes(b.kind)
       const width = strong ? 49 : 26
       if (strong) {
         const nx = (a.y - b.y) / spacing,

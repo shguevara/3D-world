@@ -13,6 +13,8 @@ Follow the yellow ring and 1P arrow. The player panel names your current runner,
 | WASD / arrows | Run, direct a pass, steer a slide, aim shots vertically | Pursue or steer a tackle |
 | J / Z | Pass toward a teammate and take control of them | Switch to a different runner near the ball |
 | Shift + J | Lob above the ground traffic | Switch |
+| Shift + K | Charge a bank shot. At night a neutral aim feeds your vortex | Volley |
+| Enter during a goal | Skip the celebration after its opening beat | Same |
 | K / X | Tap to shoot, hold to charge, release to kick | Release within 0.20 s of contact to volley |
 | Space | Slide with the ball riding your wake | Slide into the carrier, intercept or lay a route |
 | Esc / P | Pause, resume or open match options | Same |
@@ -51,14 +53,26 @@ This also works after stealing the ball in a tackle. Withhold the kick to send t
 
 A horn, directional chevrons and a countdown precede each surge. The first sweep begins eight seconds into live play. It crosses the floating pitch in four seconds and repeats every 12 seconds, alternating sides. The initial side varies. The water pushes low balls sideways, makes it harder to brake and accelerates slides. A touched wake turns gold for 2.2 seconds after contact. Its **Tidal Blast** has a wider catch zone, a 1,430-unit/s launch, extra lift and one piercing hit. A relay uses the power of the final route.
 
+## Tide Cup
+
+Three games against the same rivals follow the sun across the bay. Rei leads the opener, Aya takes the first Orcas touch on the pier and Duke leads the night game. The Suns always start with Kai. A loss keeps your current round open. Winning all three gives you the trophy. Replays and exhibitions leave the standings alone. Starting a new run preserves the previous winning scores until the next opening win. Only the current three scores and total championships persist.
+
+**Bank shots.** Hold Shift and charge K. White dots show the approach to the chosen board and yellow dots show the expected rebound. Up targets the far wall, Down the near one. Release K in gold for extra pace. The guide assumes clear water. A surge, interception or unused wake can alter the line.
+
+**Sunset Pier.** The orange parts of the long sides charge moving balls below or at height 42. The reflected shot gains lift, reaches 1,230–1,800 units/s and can pierce one blocker. A 0.52 s lock prevents immediate retriggers. An ordinary ricochet can also activate the rail. Aya banks more often than the other Orcas. Close her down or intercept the return with a wake.
+
+**Neon Bay.** Send a loose ball below height 24 moving at least 130 units/s into either vortex. The left one carries it to the right, the right one carries it back to the left. With no vertical input, Shift + K aims at your own vortex. A flight takes 0.72 s and the landing ring fills gold. The exit fires at 1,140 units/s toward the nearest goal. Crossing a surge in flight raises this to 1,540 and adds one piercing hit. A wake at the mouth gets first claim, including on the landing tick. A defender can even turn that theft into a wake finish. A 0.7 s lock prevents immediate recapture.
+
 ## Contact and intelligence
 
 Shoulder contact separates bodies by mass. An exposed dribble can be stripped after a short control window. A full slide launches a rival into a recoverable tumble. Two sliders can both go down, leaving their lines behind. A lob can skip the scrum.
 
 A primary defender tracks a predicted interception or a wake exit, while partners screen lanes. A visible **!** telegraphs a committed tackle direction. Carriers judge range, pressure, space for a pass and the keeper's position. Off the ball, a runner overlaps while a deeper teammate offers an outlet. The same ball, cooldowns, collisions, shot rules and waves apply to both teams. The AI uses the simulation state and seeded decisions. It has no hidden speed boost.
 
+After the same scorer beats one keeper at the same post twice in a row, that keeper guards the post on the next windup. Look for **GUARD**. Try the other side or a pass. Both keepers use past results and visible motion. They cannot see the aim input. A different scorer, a central goal or an own goal breaks the pattern.
+
 ## Practice and replays
 
 Practice isolates four match situations with the usual contact and timing rules. It counts attempts separately for each drill. The final one requires a perfect goal against Fin. Completing practice opens a choice of a match, a fresh set of drills or the menu.
 
-After a goal, **R** opens the most recent clip. Inspect the bend from behind the ball, watch a clearance change direction overhead or drag around the keeper at impact. Use **C** for the camera, **S** for speed, **Space** to pause, **← / →** to move 0.12 s and **↑ / ↓** to select a goal. On a standard pad, use X, Y, A, left/right on the D-pad and the bumpers respectively. **Esc** or B returns to your previous screen. Up to 16 goals from the current match are available.
+After a goal, **R** opens the most recent clip. Inspect the bend from behind the ball, watch a clearance change direction overhead or drag around the keeper at impact. Use **C** for the camera, **S** for speed, **Space** to pause, **← / →** to move 0.12 s and **↑ / ↓** to select a goal. On a standard pad, use X, Y, A, left/right on the D-pad and the bumpers respectively. **Esc** or B returns to your previous screen. Up to 16 goals from the current match are available. Select **Save clip** or press V to record a fresh rendering from the chosen viewpoint. Save before starting another match. Mute before export for a silent movie.

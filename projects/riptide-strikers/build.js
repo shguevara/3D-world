@@ -27,6 +27,7 @@ let output = (await read('index.html'))
 if (!output.includes('<style>') || output.includes('src="src/main.js"'))
   throw Error('Missing embedded game code or stylesheet')
 const types = { '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml' }
+// The trophy is referenced by the HTML returned from the menu module as well.
 const urls = {}
 for (const [name] of output.matchAll(/assets\/[a-z]+\.(png|svg|woff2)/g)) {
   if (!urls[name])

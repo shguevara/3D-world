@@ -1,6 +1,6 @@
 {
-  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
-  "date": "2026-12-14T09:55:53.906Z",
+  "revision": "40c8d0fcb635512763477941eb264fa5f9bf3483f88a3f72a9ea5d70f62a70b4",
+  "date": "2026-12-14T10:17:27.298Z",
   "browser": "156.0.8078.79",
   "view": {
     "width": 1366,
@@ -8,12 +8,12 @@
   },
   "dpr": 1,
   "errors": [],
-  "warmupMs": 5009.60000000149,
-  "durationMs": 30015.800000000745,
-  "frames": 1797,
+  "warmupMs": 5014.89999999851,
+  "durationMs": 30022.10000000149,
+  "frames": 1777,
   "changes": 8,
-  "fps": 59.87,
-  "medianMs": 16.6,
-  "p95Ms": 18.2,
-  "maxMs": 42
+  "fps": 59.19,
+  "medianMs": 16.7,
+  "p95Ms": 19.4,
+  "maxMs": 55
 }

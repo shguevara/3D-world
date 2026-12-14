@@ -1,3 +1,5 @@
+import { venues } from './venues.js'
+import { light } from './panorama.js'
 import {
   ink,
   white,
@@ -19,7 +21,7 @@ import {
 } from './draw.js'
 import { HALF, SIDE, GOAL, BAR, random, clamp } from './roster.js'
 
-function stand(c, rnd) {
+function stand(c, rnd, venue) {
   poly(c, '#002953', 159, 124, 1441, 124, 1519, 191, 81, 191)
   for (let j = 0; j < 5; j++) {
     const y = 121 + j * 9
@@ -70,14 +72,18 @@ function stand(c, rnd) {
   box(c, ink, 114, 158, 1372, 36)
   for (let j = 0; j < 9; j++) {
     const x = 117 + j * 152
-    const col = ['#07318c', '#f23f28', '#06456d', '#ffca13'][j % 4]
+    const col = [
+      ['#07318c', '#f23f28', '#06456d', '#ffca13'],
+      ['#482065', '#ef354c', '#bc3169', '#ffd63d'],
+      ['#451c88', '#c01677', '#152057', '#55fcff']
+    ][venue][j % 4]
     box(c, col, x, 161, 150, 29, 4)
     const t = [
       'WAVE  CLUB',
       'SUNS   ///',
       'RIPTIDE',
       '»  SURF  «',
-      'BREAKWATER',
+      venues[venue].name.toUpperCase(),
       '//  STRIKERS',
       'TIDAL   FC',
       'ORCAS   ///',
@@ -93,12 +99,12 @@ function stand(c, rnd) {
 function outline(x, y) {
   return [...proj(-x, -y), ...proj(x, -y), ...proj(x, y), ...proj(-x, y)]
 }
-function turf(c, rnd) {
+function turf(c, rnd, venue) {
   const verts = outline(683, 410)
   poly(c, ink, ...proj(-702, -410), ...proj(702, -410), ...proj(702, 456), ...proj(-702, 456))
   poly(c, '#128db2', ...proj(-692, -410), ...proj(692, -410), ...proj(692, 438), ...proj(-692, 438))
   poly(c, '#d1ffff', ...outline(688, 418))
-  poly(c, ramp(c, 0, 192, 0, 810, '#038f93', '#16bc9f', '#07a899', '#008f91'), ...verts)
+  poly(c, ramp(c, 0, 192, 0, 810, ...venues[venue].pitch), ...verts)
   c.save()
   path(c, verts, true)
   c.clip()
@@ -106,7 +112,7 @@ function turf(c, rnd) {
     const x = i * 93
     poly(
       c,
-      i % 2 ? '#00988d55' : '#85fcb327',
+      venue ? (i % 2 ? '#150a652b' : '#79ffff19') : i % 2 ? '#00988d55' : '#85fcb327',
       ...proj(x, -412),
       ...proj(x + 93, -412),
       ...proj(x + 93, 412),
@@ -171,7 +177,35 @@ function turf(c, rnd) {
       ...proj(sign * 450, -359)
     )
   }
-  const paint = '#ddffeddb'
+  if (venue) {
+    const night = venue === 2
+    for (let j = 0; j < 12; j++) {
+      const x = 125 + j * 123
+      const col = (night ? ['#15eeff', '#127dfe', '#ff268f'] : ['#ff9660', '#ff4b71', '#ffe28a'])[
+        j % 3
+      ]
+      light(c, x, 201, 223, col + '56')
+      light(c, x, 822, 198, col + '45')
+      for (let i = 0; i < 159; i++) {
+        const u = rnd()
+        c.globalAlpha = (1 - u) * 0.36
+        box(
+          c,
+          col,
+          x + (rnd() - 0.5) * (45 + 110 * u),
+          198 + u * 187,
+          2 + rnd() * (6 + 31 * u),
+          1 + rnd() * 2,
+          3
+        )
+      }
+    }
+    c.globalAlpha = 1
+    const rim = night ? '#3cf9ff' : '#ffa14b'
+    for (let w = 20; w > 1; w -= 5)
+      line(c, rim + '35', w, ...outline(650, 380), ...proj(-650, -380))
+  }
+  const paint = venue ? '#dcfdffdf' : '#ddffeddb'
   c.lineCap = 'round'
   c.lineJoin = 'round'
   line(c, paint, 4, ...outline(650, 380), ...proj(-650, -380))
@@ -327,7 +361,7 @@ function paintGoal(c, d) {
     line(c, d > 0 ? '#327aff' : '#ef3924', 9, ...p(0, v, 2), ...p(0, v, 23))
 }
 
-export function stadium(bay) {
+export function stadium(bay, venue = 0) {
   const c = buffer(1600, 900)
   c.drawImage(bay, 0, 157, 2172, 258, 0, 0, 1600, 129)
   c.drawImage(bay, 0, 415, 2172, 309, 0, 129, 1600, 771)
@@ -336,15 +370,32 @@ export function stadium(bay) {
     for (let j = 0; j < 410; j++) {
       const y = rnd() * 685 + 173,
         x = 800 + d * (644 + rnd() * 88 + (y - 498) * 0.145)
-      oval(c, rnd() < 0.5 ? '#9ff8ff80' : '#ffffff83', x, y, rnd() * 14, rnd() * 3)
+      oval(
+        c,
+        venue ? (venue === 2 ? '#5ffbff79' : '#ffc96580') : rnd() < 0.5 ? '#9ff8ff80' : '#ffffff83',
+        x,
+        y,
+        rnd() * 14,
+        rnd() * 3
+      )
     }
-  stand(c, rnd)
-  turf(c, rnd)
+  stand(c, rnd, venue)
+  if (venue) {
+    box(c, venue === 2 ? '#2306535c' : '#65104921', 0, 96, 1600, 102)
+    for (let j = 0; j < 193; j++) {
+      const x = 148 + rnd() * 1306
+      const y = 123 + rnd() * 32
+      const col = ['#b8faff', '#ffa678', '#fffbbd', '#f573ff'][j % 4]
+      light(c, x, y, 9, col + '88')
+      oval(c, col, x, y, 2)
+    }
+  }
+  turf(c, rnd, venue)
   for (const d of [1, -1]) paintGoal(c, d)
   return c.canvas
 }
 
-export function atmosphere(c, t, still) {
+export function atmosphere(c, t, still, venue = 0) {
   c.save()
   c.lineCap = 'round'
   for (let i = 0; i < 8; i++) {
@@ -372,13 +423,14 @@ export function atmosphere(c, t, still) {
     )
     line(c, white, 4, x + 3, y - 13, x + 19, y - 10 + f, x + 35, y - 13 + f)
   }
-  for (let i = 0; i < 5; i++) {
-    const x = ((t * (13 + i) + i * 61 + 272) % 1640) - 16,
-      y = 47 + Math.sin(t * 0.6 + i) * 10 + i * 7
-    const a = Math.cos(t * 4 + i) * 4
-    line(c, '#05439291', 3, x - 10, y - a, x - 5, y - 1, x, y + 3, x + 5, y - 1, x + 10, y - a)
-    line(c, white, 2, x - 10, y - a - 1, x - 5, y - 2, x, y + 2, x + 5, y - 2, x + 10, y - a - 1)
-  }
+  if (venue !== 2)
+    for (let i = 0; i < 5; i++) {
+      const x = ((t * (13 + i) + i * 61 + 272) % 1640) - 16,
+        y = 47 + Math.sin(t * 0.6 + i) * 10 + i * 7
+      const a = Math.cos(t * 4 + i) * 4
+      line(c, '#05439291', 3, x - 10, y - a, x - 5, y - 1, x, y + 3, x + 5, y - 1, x + 10, y - a)
+      line(c, white, 2, x - 10, y - a - 1, x - 5, y - 2, x, y + 2, x + 5, y - 2, x + 10, y - a - 1)
+    }
   if (!still)
     for (let i = 0; i < 78; i++) {
       const phase = (t * 1.06 + i * 0.79) % 3

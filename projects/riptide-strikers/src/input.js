@@ -29,10 +29,20 @@ export class Input {
     this.usingPad = false
     if (down) {
       this.held.add(code)
-      if (code === 'KeyJ' || code === 'KeyZ') this.edges.pass = true
+      if (code === 'KeyJ' || code === 'KeyZ') {
+        this.edges.pass = true
+        this.edges.lob = this.held.has('ShiftRight') || this.held.has('ShiftLeft')
+      }
       if (code === 'Space') this.edges.slide = true
+      if (code === 'Enter') this.edges.skip = true
     } else {
-      if (this.held.has(code) && (code === 'KeyK' || code === 'KeyX')) this.edges.release = true
+      if (this.held.has(code) && (code === 'KeyK' || code === 'KeyX')) {
+        this.edges.release = true
+        this.edges.lob = this.held.has('ShiftRight') || this.held.has('ShiftLeft')
+        const up = this.held.has('ArrowUp') || this.held.has('KeyW')
+        const down = this.held.has('ArrowDown') || this.held.has('KeyS')
+        this.edges.aim = Number(down) - Number(up)
+      }
       this.held.delete(code)
     }
   }
@@ -76,6 +86,8 @@ export class Input {
     } else {
       if (hit(0)) menu('enter')
       if (hit(1)) menu('escape')
+      if (hit(14)) menu('left')
+      if (hit(15)) menu('right')
       if (hit(12)) menu('up')
       if (hit(13)) menu('down')
     }

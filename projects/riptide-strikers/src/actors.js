@@ -199,7 +199,7 @@ export function runner(c, p, heads, t, pose, screen = null) {
     }
   }
 }
-export function marker(c, p, current, t) {
+export function marker(c, p, current, t, bank = false) {
   const [x, y] = proj(p.x, p.y)
   const top = Math.max(139, y - (p.slide || p.stun ? 61 : 89 * p.type.scale) * (1 + p.y * 0.00021))
   if (current) {
@@ -218,7 +218,7 @@ export function marker(c, p, current, t) {
     if (charged(p.charge))
       text(
         c,
-        sweet(p.charge) ? 'PERFECT' : p.type.skill.toUpperCase(),
+        sweet(p.charge) ? 'PERFECT' : bank ? 'BANK' : p.type.skill.toUpperCase(),
         x,
         top - 52,
         22,
@@ -227,6 +227,11 @@ export function marker(c, p, current, t) {
         -0.13,
         5
       )
+  }
+  if (p.guard && !p.stun) {
+    const u = x + p.dir * 22
+    box(c, ink, u - 42, top - 33, 84, 26, 3)
+    text(c, p.guard < 0 ? 'GUARD ↑' : 'GUARD ↓', u, top - 19, 18, yellow)
   }
   if (p.wind) {
     const size = 1.5 - p.wind * 2
