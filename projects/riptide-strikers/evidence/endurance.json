@@ -1,0 +1,127 @@
+{
+  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
+  "date": "2026-12-14T09:54:47.581Z",
+  "browser": "156.0.8078.79",
+  "view": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "errors": [],
+  "rounds": [
+    {
+      "seed": 1,
+      "elapsedSec": 109.71039999999851,
+      "clockSec": 90.00000000001769,
+      "state": "result",
+      "score": [
+        4,
+        1
+      ],
+      "stats": {
+        "shots": [
+          12,
+          5
+        ],
+        "rides": [
+          10,
+          11
+        ],
+        "skills": [
+          0,
+          3,
+          0,
+          0,
+          3,
+          0,
+          0,
+          0
+        ],
+        "saves": [
+          4,
+          11
+        ],
+        "tackles": [
+          11,
+          10
+        ],
+        "passes": [
+          6,
+          12
+        ],
+        "volleys": [
+          0,
+          0
+        ],
+        "oneTwos": [
+          0,
+          0
+        ],
+        "finishes": [
+          2,
+          0
+        ],
+        "banks": 33
+      },
+      "title": "Victory!",
+      "audio": "running"
+    },
+    {
+      "seed": 3,
+      "elapsedSec": 112.55310000000149,
+      "clockSec": 94.1916666666877,
+      "state": "result",
+      "score": [
+        3,
+        2
+      ],
+      "stats": {
+        "shots": [
+          11,
+          9
+        ],
+        "rides": [
+          15,
+          14
+        ],
+        "skills": [
+          2,
+          2,
+          2,
+          0,
+          3,
+          4,
+          0,
+          0
+        ],
+        "saves": [
+          9,
+          7
+        ],
+        "tackles": [
+          8,
+          14
+        ],
+        "passes": [
+          14,
+          9
+        ],
+        "volleys": [
+          1,
+          1
+        ],
+        "oneTwos": [
+          0,
+          0
+        ],
+        "finishes": [
+          3,
+          2
+        ],
+        "banks": 34
+      },
+      "title": "Victory!",
+      "audio": "running"
+    }
+  ]
+}

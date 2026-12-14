@@ -1,0 +1,55 @@
+{
+  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
+  "date": "2026-12-14T09:54:55.885Z",
+  "browser": "156.0.8078.79",
+  "view": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "errors": [],
+  "tasks": [
+    "Guide, settings, reduced effects and mute",
+    "Play, movement on first simulation tick, pause, guide, resume and restart",
+    "Keyboard ground pass, lob, receiver selection, two specials, wake, steer and switch",
+    "Perfect Cyclone scores through live keyboard input",
+    "Web Audio running after user gesture",
+    "Three accelerated complete matches and rematches through results",
+    "Live surge boost and two-wake relay from unmodified seeded play",
+    "Simulated standard gamepad stick and B button",
+    "Desktop layout bounds checks at four viewport sizes",
+    "Standalone HTML over HTTP opens, plays, pauses and resumes with other requests blocked"
+  ],
+  "matches": [
+    {
+      "seed": 1,
+      "phase": "result",
+      "score": [
+        4,
+        1
+      ],
+      "time": 90.00000000001769,
+      "extra": false
+    },
+    {
+      "seed": 8,
+      "phase": "result",
+      "score": [
+        7,
+        2
+      ],
+      "time": 90.00000000001769,
+      "extra": false
+    },
+    {
+      "seed": 3,
+      "phase": "result",
+      "score": [
+        3,
+        2
+      ],
+      "time": 94.1916666666877,
+      "extra": true
+    }
+  ]
+}

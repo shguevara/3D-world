@@ -1,0 +1,23 @@
+{
+  "name": "riptide-strikers",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js",
+    "check": "node tests/browser.js",
+    "bench": "node tests/bench.js",
+    "build": "node build.js",
+    "endurance": "node tests/endurance.js",
+    "input": "node tests/latency.js",
+    "drills": "node tests/features.js",
+    "replay": "node tests/replay-timing.js"
+  },
+  "devDependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.60.0"
+  }
+}

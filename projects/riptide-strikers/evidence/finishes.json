@@ -1,0 +1,24 @@
+{
+  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
+  "date": "2026-12-14T09:55:17.657Z",
+  "browser": "156.0.8078.79",
+  "view": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "errors": [],
+  "warmupMs": 5003.29999999702,
+  "durationMs": 30015.10000000149,
+  "frames": 1800,
+  "fps": 59.97,
+  "medianMs": 16.7,
+  "p95Ms": 17.1,
+  "maxMs": 40.5,
+  "counts": {
+    "Cyclone": 3,
+    "Skyfall": 3,
+    "Breaker": 3,
+    "goal": 3
+  }
+}

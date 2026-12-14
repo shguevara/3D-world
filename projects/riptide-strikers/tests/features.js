@@ -1,0 +1,142 @@
+import { browserRun, save } from './harness.js'
+import assert from 'node:assert/strict'
+
+await browserRun(async (page, info) => {
+  const report = { ...info, tasks: [] }
+  const press = (key) => page.keyboard.press(key)
+  const advance = (n) => page.evaluate((n) => gameTest.advance(n, null, 4), n)
+  const click = (key) =>
+    page
+      .locator('[data-act="' + key + '"]:visible')
+      .first()
+      .click()
+  const snap = (name) => page.screenshot({ path: 'evidence/' + name + '.png' })
+  const pass = (what) => {
+    report.tasks.push(what)
+    console.log('PASS', what)
+  }
+  await page.evaluate(() => gameTest.freeze(true))
+  await click('practice')
+  await page.waitForFunction(() => gameTest.game?.practice)
+  await press('m')
+  await press('j')
+  await advance(19)
+  await press('j')
+  await advance(21)
+  assert.equal(await page.evaluate(() => gameTest.game.ball.returnTo?.name), 'Kai')
+  await advance(270)
+  assert.equal(await page.evaluate(() => gameTest.game.lesson), 1)
+  pass('One-two with two keyboard presses')
+  await press('Space')
+  await advance(13)
+  await press('k')
+  await advance(290)
+  assert.equal(await page.evaluate(() => gameTest.game.attempts[1]), 2)
+  await press('Space')
+  await advance(35)
+  await snap('wake-finish')
+  await press('k')
+  await advance(65)
+  assert.equal(await page.evaluate(() => gameTest.game.ball.kind), 'Skyfall')
+  await advance(230)
+  assert.equal(await page.evaluate(() => gameTest.game.lesson), 2)
+  pass('Mistimed finish retries, late kick triggers Skyfall')
+  await press('j')
+  await advance(81)
+  await snap('practice')
+  await press('k')
+  await advance(230)
+  assert.equal(await page.evaluate(() => gameTest.game.lesson), 3)
+  pass('Airborne volley lesson')
+  await page.keyboard.down('k')
+  await advance(85)
+  await page.keyboard.down('ArrowUp')
+  await page.keyboard.up('k')
+  await advance(2)
+  await page.keyboard.up('ArrowUp')
+  await advance(330)
+  await page.waitForSelector('#dialog [data-act=practice]')
+  await snap('practice-clear')
+  assert.deepEqual(await page.evaluate(() => gameTest.game.attempts), [1, 2, 1, 1])
+  await click('play')
+  assert.equal(await page.evaluate(() => gameTest.game.remaining), 90)
+  pass('Perfect finish and fresh match from practice results')
+  await page.evaluate(() => {
+    gameTest.reset(80)
+    gameTest.advance(
+      190,
+      (g, i) => ({ x: 0, y: i === 85 ? -1 : 0, shoot: i < 85, release: i === 85 }),
+      2
+    )
+  })
+  const live = () =>
+    page.evaluate(() => {
+      const g = gameTest.game
+      return [g.time, g.phase, g.wait, g.ball.x, g.ball.y, g.score, g.stats]
+    })
+  const before = await live()
+  assert.equal(before[1], 'goal')
+  await click('replay')
+  await page.waitForSelector('#review:not([hidden])')
+  await page.evaluate(() => {
+    const r = gameTest.film
+    r.seek(r.clip.impact - 0.2)
+  })
+  await snap('replay')
+  await press('c')
+  await page.evaluate(() => {
+    const r = gameTest.film
+    r.seek(r.clip.impact - 0.32)
+  })
+  await snap('chase')
+  await press('s')
+  assert.equal(await page.locator('[data-review=speed]').textContent(), '0.25×')
+  await page.mouse.move(700, 355)
+  await page.mouse.down()
+  await page.mouse.move(945, 475, { steps: 3 })
+  await page.mouse.up()
+  assert.ok(await page.evaluate(() => gameTest.film.orbit.yaw < 1))
+  await press('c')
+  await page.locator('#review input').fill('530')
+  assert.equal(await page.evaluate(() => gameTest.film.playing), false)
+  await press('Space')
+  await page.waitForTimeout(300)
+  await press('Space')
+  assert.ok(await page.evaluate(() => gameTest.film.t > gameTest.film.clip.duration * 0.53))
+  await advance(50)
+  assert.deepEqual(await live(), before)
+  await press('Escape')
+  assert.deepEqual(await live(), before)
+  pass('Replays rotate, pause, seek and change speed while preserving the entire live state')
+  await advance(324)
+  await press('Escape')
+  await click('replay')
+  await page.click('[data-review=close]')
+  assert.equal(await page.evaluate(() => gameTest.modal), 'pause')
+  await click('restart')
+  assert.equal(await page.evaluate(() => gameTest.clips.length), 0)
+  pass('Pause menu returns correctly and restart clears history')
+  await page.evaluate(async () => {
+    const { decide } = await import('/src/ai.js')
+    gameTest.reset(1)
+    gameTest.advance(
+      32000,
+      (g) => (g.phase === 'play' && g.chasers ? decide(g, g.player) : { x: 0, y: 0 }),
+      60
+    )
+  })
+  const count = await page.evaluate(() => gameTest.clips.length)
+  assert.ok(count > 1)
+  assert.equal(count, await page.evaluate(() => gameTest.game.score.reduce((a, b) => a + b)))
+  await click('replay')
+  await page.click('[data-review=prev]')
+  assert.equal(await page.evaluate(() => gameTest.film.index), count - 2)
+  await press('ArrowDown')
+  assert.equal(await page.evaluate(() => gameTest.film.index), count - 1)
+  await press('r')
+  assert.equal(await page.evaluate(() => gameTest.modal), 'results')
+  await click('rematch')
+  assert.equal(await page.evaluate(() => gameTest.clips.length), 0)
+  pass('All goals selectable after a match, new rematch has empty history')
+  await save('features', report)
+})

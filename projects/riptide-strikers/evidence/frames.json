@@ -1,0 +1,65 @@
+{
+  "revision": "6929b8952f5abf99d0593f0c8dddab802ba913462fd7af234f33cedbac577fd9",
+  "date": "2026-12-14T09:53:36.260Z",
+  "browser": "156.0.8078.79",
+  "view": {
+    "width": 1366,
+    "height": 768
+  },
+  "dpr": 1,
+  "errors": [],
+  "normal": {
+    "warmupMs": 5000.3,
+    "durationMs": 30015.5,
+    "frames": 1800,
+    "fps": 59.97,
+    "medianMs": 16.6,
+    "p95Ms": 17.8,
+    "maxMs": 40.9,
+    "over25ms": 1,
+    "paintMedianMs": 0.4,
+    "paintP95Ms": 0.7,
+    "surgeFrames": 584,
+    "maxParticles": 105,
+    "goals": 0,
+    "skills": 0,
+    "rides": 12,
+    "extraWakesIncludingWarmup": 0,
+    "canvasCallsExtraFrame": {
+      "drawImage": 10,
+      "stroke": 232,
+      "fill": 356,
+      "fillText": 28,
+      "strokeText": 15,
+      "fillRect": 0
+    },
+    "audio": "running"
+  },
+  "stress": {
+    "warmupMs": 5001.6,
+    "durationMs": 30015.4,
+    "frames": 1801,
+    "fps": 60,
+    "medianMs": 16.6,
+    "p95Ms": 19,
+    "maxMs": 20.4,
+    "over25ms": 0,
+    "paintMedianMs": 0.7,
+    "paintP95Ms": 1,
+    "surgeFrames": 698,
+    "maxParticles": 215,
+    "goals": 1,
+    "skills": 0,
+    "rides": 14,
+    "extraWakesIncludingWarmup": 52,
+    "canvasCallsExtraFrame": {
+      "drawImage": 10,
+      "stroke": 349,
+      "fill": 312,
+      "fillText": 35,
+      "strokeText": 21,
+      "fillRect": 0
+    },
+    "audio": "running"
+  }
+}

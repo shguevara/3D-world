@@ -1,0 +1,39 @@
+
+> riptide-strikers@1.1.0 test
+> node --test tests/*.test.js
+
+✔ one-two queues on the intended receiver, then returns control and the ball (8.645224ms)
+✔ return pass cannot pull the ball out of a rival wake (0.647168ms)
+✔ an early slide kick goes low, the late window activates the owner’s skill (3.409817ms)
+✔ a clash breaks an armed finish without destroying the rolling ball (1.465836ms)
+✔ practice holds for an input and retries an early kick without losing the lesson (1.442291ms)
+✔ practice advances through four real match interactions including a keeper (2.632911ms)
+✔ replay snapshots preserve air height, exact goal crossing and immutable runner positions (10.81824ms)
+✔ rolling history bounds memory and discards earlier plays on a new kickoff (87.722498ms)
+✔ down, tap and release reach the next 120 Hz tick once (2.587273ms)
+✔ passes reach the directed receiver while direction stays held, low and lofted (16.75661ms)
+✔ switch picks another runner and a buffered volley fires on receipt (0.578395ms)
+✔ steering bends a slide, exits along the visible tangent, then expires (2.053014ms)
+✔ contact turns a tackle into a ride and releases a recovering rival (1.935127ms)
+✔ head-on slides spill both players and keep their unused paths (0.205281ms)
+✔ low ball rides a rival wake. A carried ball and a high lob bypass it (0.460336ms)
+✔ a crossing wake reroutes the ball exactly once per route and boosts the exit (0.695412ms)
+✔ a dormant slide can turn an incoming ball into a goal for either team (0.295407ms)
+✔ surge has a warning, alternates, changes acceleration and ball travel, supercharges a wake (0.380906ms)
+✔ Cyclone curls back and its release window adds speed (0.27761ms)
+✔ Skyfall clears a defender and its splash stuns a nearby outfielder (0.179662ms)
+✔ Breaker knocks through the first outfielder and continues toward goal (0.109345ms)
+✔ boards, crossbar and ground redirect the ball, a low shot scores (0.148815ms)
+✔ keeper catches a central shot and distributes it (1.757508ms)
+✔ a tie goes to golden goal, then a single goal ends the match (0.25798ms)
+✔ an unattended game still has attacks, tackles and recoveries by autonomous players (98.834422ms)
+✔ 24 seeded matches finish with bounded bodies, AI shots, varied results and repeatable state (1216.034449ms)
+✔ timed volley converts an airborne drive into the defender’s special (4.156596ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1433.032324
