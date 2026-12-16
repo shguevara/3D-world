@@ -1,0 +1,225 @@
+{
+  "crossing": [
+    {
+      "entryMps": 3,
+      "run": [
+        {
+          "plate": 1,
+          "line": "inside",
+          "peak": 0,
+          "exitSeconds": 5.7667,
+          "exitSpeed": 3.6235,
+          "flight": 0
+        },
+        {
+          "plate": 2,
+          "line": "outside",
+          "peak": 0,
+          "exitSeconds": 5.6167,
+          "exitSpeed": 3.4082,
+          "flight": 0
+        }
+      ]
+    },
+    {
+      "entryMps": 3,
+      "run": [
+        {
+          "plate": 1,
+          "line": "outside",
+          "peak": 0,
+          "exitSeconds": 5.6167,
+          "exitSpeed": 3.4082,
+          "flight": 0
+        },
+        {
+          "plate": 2,
+          "line": "inside",
+          "peak": 0,
+          "exitSeconds": 5.7667,
+          "exitSpeed": 3.6235,
+          "flight": 0
+        }
+      ]
+    },
+    {
+      "entryMps": 5,
+      "run": [
+        {
+          "plate": 1,
+          "line": "inside",
+          "peak": 0.0012,
+          "exitSeconds": 3.5,
+          "exitSpeed": 5.6001,
+          "flight": 0.0333
+        },
+        {
+          "plate": 2,
+          "line": "outside",
+          "peak": 0.116,
+          "exitSeconds": 3.55,
+          "exitSpeed": 5.4758,
+          "flight": 0.3
+        }
+      ]
+    },
+    {
+      "entryMps": 5,
+      "run": [
+        {
+          "plate": 1,
+          "line": "outside",
+          "peak": 0.1064,
+          "exitSeconds": 3.55,
+          "exitSpeed": 5.4754,
+          "flight": 0.3
+        },
+        {
+          "plate": 2,
+          "line": "inside",
+          "peak": 0.0012,
+          "exitSeconds": 3.5,
+          "exitSpeed": 5.6001,
+          "flight": 0.0333
+        }
+      ]
+    },
+    {
+      "entryMps": 8,
+      "run": [
+        {
+          "plate": 1,
+          "line": "inside",
+          "peak": 0.0577,
+          "exitSeconds": 2.2167,
+          "exitSpeed": 8.0702,
+          "flight": 0.45
+        },
+        {
+          "plate": 2,
+          "line": "outside",
+          "peak": 1.161,
+          "exitSeconds": 2.35,
+          "exitSpeed": 8.2215,
+          "flight": 0.6833
+        }
+      ]
+    },
+    {
+      "entryMps": 8,
+      "run": [
+        {
+          "plate": 1,
+          "line": "outside",
+          "peak": 1.1392,
+          "exitSeconds": 2.3333,
+          "exitSpeed": 8.2234,
+          "flight": 0.7167
+        },
+        {
+          "plate": 2,
+          "line": "inside",
+          "peak": 0.0576,
+          "exitSeconds": 2.2167,
+          "exitSpeed": 8.0531,
+          "flight": 0.45
+        }
+      ]
+    },
+    {
+      "entryMps": 10,
+      "run": [
+        {
+          "plate": 1,
+          "line": "inside",
+          "peak": 0.3878,
+          "exitSeconds": 1.8,
+          "exitSpeed": 9.4317,
+          "flight": 0.5667
+        },
+        {
+          "plate": 2,
+          "line": "outside",
+          "peak": 1.4994,
+          "exitSeconds": 1.75,
+          "exitSpeed": 10.3526,
+          "flight": 0.75
+        }
+      ]
+    },
+    {
+      "entryMps": 10,
+      "run": [
+        {
+          "plate": 1,
+          "line": "outside",
+          "peak": 1.4812,
+          "exitSeconds": 1.75,
+          "exitSpeed": 10.3722,
+          "flight": 0.7167
+        },
+        {
+          "plate": 2,
+          "line": "inside",
+          "peak": 0.3461,
+          "exitSeconds": 1.8,
+          "exitSpeed": 9.3997,
+          "flight": 0.6
+        }
+      ]
+    },
+    {
+      "entryMps": 12,
+      "run": [
+        {
+          "plate": 1,
+          "line": "inside",
+          "peak": 0.649,
+          "exitSeconds": 1.5,
+          "exitSpeed": 11.0736,
+          "flight": 0.6
+        },
+        {
+          "plate": 2,
+          "line": "outside",
+          "peak": 1.6922,
+          "exitSeconds": 1.4833,
+          "exitSpeed": 11.7541,
+          "flight": 1.0333
+        }
+      ]
+    },
+    {
+      "entryMps": 12,
+      "run": [
+        {
+          "plate": 1,
+          "line": "outside",
+          "peak": 1.6765,
+          "exitSeconds": 1.4833,
+          "exitSpeed": 11.8833,
+          "flight": 1.0167
+        },
+        {
+          "plate": 2,
+          "line": "inside",
+          "peak": 0.5895,
+          "exitSeconds": 1.5167,
+          "exitSpeed": 10.8117,
+          "flight": 0.6
+        }
+      ]
+    }
+  ],
+  "mesh": {
+    "sampleCount": 232960,
+    "medianMm": 3.0508,
+    "p99Mm": 9.1439,
+    "maxMm": 22.2297,
+    "worstAt": [
+      146.2738,
+      -2.4962
+    ],
+    "over20mm": 47
+  }
+}

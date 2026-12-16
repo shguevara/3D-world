@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.vite/
+*.log
+.local/
+.DS_Store
+Thumbs.db
+releases/Arroyo-Open-source.zip
+releases/Arroyo-Open.bundle

@@ -1,0 +1,394 @@
+{
+  "lapMetres": 306.50441064025904,
+  "results": [
+    {
+      "n": 1,
+      "seed": 431,
+      "ticks": 5929,
+      "wallMs": 77.297,
+      "winner": {
+        "id": 1,
+        "time": 91.183
+      },
+      "last": {
+        "id": 1,
+        "time": 91.183
+      },
+      "longestStopSeconds": 5.017,
+      "peakJumpM": 2.016,
+      "topMps": 12.912,
+      "passes": 0,
+      "contacts": 0,
+      "falls": 1,
+      "remounts": 1,
+      "jumps": 19,
+      "finishes": 1,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 1,
+      "seed": 912,
+      "ticks": 6104,
+      "wallMs": 52.736,
+      "winner": {
+        "id": 1,
+        "time": 94.1
+      },
+      "last": {
+        "id": 1,
+        "time": 94.1
+      },
+      "longestStopSeconds": 3.95,
+      "peakJumpM": 1.325,
+      "topMps": 11.701,
+      "passes": 0,
+      "contacts": 0,
+      "falls": 1,
+      "remounts": 1,
+      "jumps": 23,
+      "finishes": 1,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 1,
+      "seed": 4107,
+      "ticks": 5354,
+      "wallMs": 19.163,
+      "winner": {
+        "id": 1,
+        "time": 81.633
+      },
+      "last": {
+        "id": 1,
+        "time": 81.633
+      },
+      "longestStopSeconds": 0,
+      "peakJumpM": 2.1,
+      "topMps": 13.728,
+      "passes": 0,
+      "contacts": 0,
+      "falls": 0,
+      "remounts": 0,
+      "jumps": 18,
+      "finishes": 1,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 10,
+      "seed": 431,
+      "ticks": 6144,
+      "wallMs": 263.273,
+      "winner": {
+        "id": 7,
+        "time": 79.9
+      },
+      "last": {
+        "id": 5,
+        "time": 94.783
+      },
+      "longestStopSeconds": 5.433,
+      "peakJumpM": 2.634,
+      "topMps": 13.287,
+      "passes": 28,
+      "contacts": 5,
+      "falls": 3,
+      "remounts": 3,
+      "jumps": 202,
+      "finishes": 10,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 10,
+      "seed": 912,
+      "ticks": 6179,
+      "wallMs": 215.306,
+      "winner": {
+        "id": 9,
+        "time": 80.783
+      },
+      "last": {
+        "id": 1,
+        "time": 95.367
+      },
+      "longestStopSeconds": 3.95,
+      "peakJumpM": 2.382,
+      "topMps": 13.502,
+      "passes": 39,
+      "contacts": 4,
+      "falls": 1,
+      "remounts": 1,
+      "jumps": 208,
+      "finishes": 10,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 10,
+      "seed": 4107,
+      "ticks": 6234,
+      "wallMs": 150.078,
+      "winner": {
+        "id": 6,
+        "time": 82.283
+      },
+      "last": {
+        "id": 9,
+        "time": 96.3
+      },
+      "longestStopSeconds": 4.067,
+      "peakJumpM": 2.706,
+      "topMps": 13.503,
+      "passes": 32,
+      "contacts": 5,
+      "falls": 3,
+      "remounts": 3,
+      "jumps": 202,
+      "finishes": 10,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 30,
+      "seed": 431,
+      "ticks": 6524,
+      "wallMs": 647.352,
+      "winner": {
+        "id": 27,
+        "time": 81.667
+      },
+      "last": {
+        "id": 15,
+        "time": 101.117
+      },
+      "longestStopSeconds": 4.85,
+      "peakJumpM": 2.748,
+      "topMps": 13.826,
+      "passes": 229,
+      "contacts": 41,
+      "falls": 5,
+      "remounts": 5,
+      "jumps": 623,
+      "finishes": 30,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 30,
+      "seed": 912,
+      "ticks": 6434,
+      "wallMs": 552.051,
+      "winner": {
+        "id": 26,
+        "time": 83.833
+      },
+      "last": {
+        "id": 6,
+        "time": 99.617
+      },
+      "longestStopSeconds": 5.2,
+      "peakJumpM": 2.776,
+      "topMps": 13.691,
+      "passes": 292,
+      "contacts": 57,
+      "falls": 5,
+      "remounts": 5,
+      "jumps": 628,
+      "finishes": 30,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 30,
+      "seed": 4107,
+      "ticks": 6959,
+      "wallMs": 612.453,
+      "winner": {
+        "id": 29,
+        "time": 79.95
+      },
+      "last": {
+        "id": 27,
+        "time": 108.417
+      },
+      "longestStopSeconds": 5.383,
+      "peakJumpM": 2.814,
+      "topMps": 13.942,
+      "passes": 233,
+      "contacts": 56,
+      "falls": 12,
+      "remounts": 12,
+      "jumps": 628,
+      "finishes": 30,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 60,
+      "seed": 431,
+      "ticks": 6909,
+      "wallMs": 3223.177,
+      "winner": {
+        "id": 59,
+        "time": 83.25
+      },
+      "last": {
+        "id": 15,
+        "time": 107.583
+      },
+      "longestStopSeconds": 6.467,
+      "peakJumpM": 2.873,
+      "topMps": 14.079,
+      "passes": 655,
+      "contacts": 154,
+      "falls": 13,
+      "remounts": 13,
+      "jumps": 1294,
+      "finishes": 60,
+      "restarts": 1,
+      "timeouts": 0,
+      "axleFit": {
+        "nominal": {
+          "measurements": 358491,
+          "maxMm": 240.739,
+          "over20mm": 8216,
+          "runsOfThree": 347
+        },
+        "corrected": {
+          "measurements": 358491,
+          "maxMm": 0.227,
+          "over20mm": 0,
+          "runsOfThree": 0
+        }
+      }
+    },
+    {
+      "n": 60,
+      "seed": 912,
+      "ticks": 7354,
+      "wallMs": 1452.571,
+      "winner": {
+        "id": 39,
+        "time": 78.1
+      },
+      "last": {
+        "id": 21,
+        "time": 114.967
+      },
+      "longestStopSeconds": 5.383,
+      "peakJumpM": 2.789,
+      "topMps": 14.519,
+      "passes": 679,
+      "contacts": 186,
+      "falls": 20,
+      "remounts": 20,
+      "jumps": 1298,
+      "finishes": 60,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 60,
+      "seed": 4107,
+      "ticks": 6834,
+      "wallMs": 1457.868,
+      "winner": {
+        "id": 28,
+        "time": 82.15
+      },
+      "last": {
+        "id": 52,
+        "time": 106.333
+      },
+      "longestStopSeconds": 5.65,
+      "peakJumpM": 2.937,
+      "topMps": 14.004,
+      "passes": 779,
+      "contacts": 197,
+      "falls": 13,
+      "remounts": 13,
+      "jumps": 1313,
+      "finishes": 60,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 100,
+      "seed": 431,
+      "ticks": 8274,
+      "wallMs": 3471.136,
+      "winner": {
+        "id": 91,
+        "time": 85.333
+      },
+      "last": {
+        "id": 100,
+        "time": 133.067
+      },
+      "longestStopSeconds": 7.117,
+      "peakJumpM": 2.738,
+      "topMps": 14.057,
+      "passes": 1477,
+      "contacts": 904,
+      "falls": 35,
+      "remounts": 35,
+      "jumps": 2059,
+      "finishes": 100,
+      "restarts": 1,
+      "timeouts": 1
+    },
+    {
+      "n": 100,
+      "seed": 912,
+      "ticks": 7374,
+      "wallMs": 2706.251,
+      "winner": {
+        "id": 13,
+        "time": 82.167
+      },
+      "last": {
+        "id": 83,
+        "time": 115.283
+      },
+      "longestStopSeconds": 10.517,
+      "peakJumpM": 2.874,
+      "topMps": 14.032,
+      "passes": 1430,
+      "contacts": 466,
+      "falls": 32,
+      "remounts": 32,
+      "jumps": 2120,
+      "finishes": 100,
+      "restarts": 1,
+      "timeouts": 0
+    },
+    {
+      "n": 100,
+      "seed": 4107,
+      "ticks": 7629,
+      "wallMs": 2873.739,
+      "winner": {
+        "id": 60,
+        "time": 81.983
+      },
+      "last": {
+        "id": 66,
+        "time": 119.517
+      },
+      "longestStopSeconds": 7.417,
+      "peakJumpM": 2.782,
+      "topMps": 13.867,
+      "passes": 1402,
+      "contacts": 426,
+      "falls": 32,
+      "remounts": 32,
+      "jumps": 2125,
+      "finishes": 100,
+      "restarts": 1,
+      "timeouts": 0
+    }
+  ]
+}
