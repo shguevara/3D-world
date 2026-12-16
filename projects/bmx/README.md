@@ -1,6 +1,8 @@
-# Arroyo Open · BMX-01
+# BMX Racing · Arroyo Open and Cantera del Cóndor
 
-A small model of a very busy race. Sixty computer-controlled riders contest a three-lap race through a clay bowl, a dry creek and a bank of rollers. Follow one rider, watch the whole race, or let the event camera choose a subject.
+A small model of a very busy race. Arroyo Open starts with 60 riders on red clay. **Maps** opens a second course, Cantera del Cóndor. Watch the field split between two dirt rollers and the steel ramp at La Cornisa. Riders choose whether to jump straight, fold the bike sideways in a tabletop or stretch a leg out in a one-footer.
+
+[See the two jumps and the release tests](docs/CANTERA.md) · [Inspect the original race](docs/RETROSPECTIVA-BMX-01.md)
 
 [Browse 15 scenes and the recording](docs/Review.html) · [Watch the 25-second film](evidence/arroyo-open.webm) · [Read the test report](docs/VALIDATION.md)
 
@@ -19,7 +21,9 @@ Open the local URL printed by Vite, normally [127.0.0.1 on port 5173](http://127
 
 ## Watching a heat
 
-The opening advances a seeded race by 64 seconds so the bikes have spread out. Press **R** to watch the same field launch from the starting grid. The first gate crossing begins lap one. Finishers roll on while the remaining riders finish. A new heat reshuffles the grid after a short result hold. Plate numbers, colors and rider characteristics follow the rider across heats.
+Arroyo starts 64 seconds into a seeded race. Opening `?map=cantera` starts with 10 riders at 10.5 seconds, just before the first descent. The **Maps** button switches courses with the current rider count, seed and graphics quality. Race settings let you change all three and start a fresh heat.
+
+Press **R** to watch the same field launch from the starting grid. The first gate crossing begins lap one. Finishers roll on while the remaining riders finish. A new heat reshuffles the grid after a short result hold. Plate numbers, colors and rider characteristics follow the rider across heats.
 
 | Action | Control |
 | --- | --- |
@@ -28,6 +32,8 @@ The opening advances a seeded race by 64 seconds so the bikes have spread out. P
 | Examine a rider | Follow, then press **5**. Orbit and zoom while paused. |
 | Return to overview | Click the event logo or press **Home** |
 | Switch cameras | **1** overview, **2** diagonal, **3** tactical, **4** trackside, **5** inspect, **6** follow, **7** cinema |
+| Jump cam | **8** in Cantera follows the high line through the landing |
+| Change course | **M** or the map button |
 | Toggle cinema | **C** or the video camera button |
 | Pause or resume | **Space** or the transport button |
 | Replay from the gate | **R** or the restart arrow |
@@ -46,6 +52,9 @@ URL query options work on the standalone and Vite editions. Times include the 2.
 
 | View | Query to append |
 | --- | --- |
+| Two riders in the air | `?map=cantera&n=10&seed=431&start=16.95&still` |
+| La Cornisa from the side | `?map=cantera&n=60&view=Trackside&start=17.15` |
+| Straight jump | `?map=cantera&view=Follow&r=1&start=24.5&still` |
 | Starting pack | `?n=100&seed=912&start=0&still` |
 | Crossing from the bank | `?view=Trackside&start=19.92&still&clean` |
 | Midair inspection | `?view=Inspect&r=39&start=17.475&still` |
@@ -60,6 +69,7 @@ Use `quality=0` for economy, `quality=1` for balanced and `quality=2` for high. 
 ```sh
 npm test
 npm run simulate
+node tests/quarry-sweep.mjs
 npm run build
 node tools/portable.mjs
 npm run preview

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Model, type V, canvas, mat, sign, pose, dark, white, ochre, steel, kits } from './model.ts'
-import { FRONT, WEST, EAST, LAP, LIP, half, ground, point, level, rand, smooth, nearest } from './track.ts'
+import { FRONT, WEST, EAST, LAP, LIP, half, ground, point, level, rand, smooth, nearest, cantera } from './track.ts'
+import { cornisa, quarry } from './quarry.ts'
 import type { Director } from './camera.ts'
 import type { Race } from './race.ts'
 
@@ -11,6 +12,13 @@ const rim=new T.TorusGeometry(.248,.021,4,16)
 const box=new T.BoxGeometry()
 export function venue(root:T.Object3D,director:Director,wind:{value:number}){
   const m=new Model(),detail=new Model(),rng=rand(625),spots:CrowdSpot[]=[]
+  const pad=cantera?2:0
+  if(cantera){
+    quarry(root)
+    cornisa(root)
+    solid(35,53,7,5,5.6)
+    solid(104,51,8,6,5.6)
+  }
   function solid(x:number,z:number,w:number,d:number,h:number){
     director.barriers.push(new T.Box3(new T.Vector3(x-w/2,-1,z-d/2),new T.Vector3(x+w/2,h,z+d/2)))
   }
@@ -95,7 +103,8 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
       sign(root,['SERVICE   01','Nº 02    •    CREW','RACE    HQ','FEED   ZONE','SERVICE   05'][i],c,i===3?navy:white,[x,h-.17,z+a+.012],1.94,.31)
     }
   }
-  ;[navy,'#f2a511','#da4825','#fff8df','#244a83'].forEach((c,i)=>tent(47+i*9.5,40.7,7.42,c,i))
+  const colors=cantera?['#204957','#f9b621','#253841','#fffcdf','#ffb40d']:[navy,'#f2a511','#da4825','#fff8df','#244a83']
+  colors.forEach((c,i)=>tent(47+i*9.5,40.7,7.42,c,i))
   tent(45,52,5.1,white,5);tent(65,52,5.1,'#789c91',6);tent(85,52,5.1,ochre,7)
   // Each van is built in local space. Wheels, hubcaps, glass, vents, split doors and lights.
   function van(x:number,z:number,len:number,angle:number,tint:string){
@@ -131,10 +140,11 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
       }
     }
     m.add(b.geometry(),pose([x,ground(x,z)-.025,z],[1,1,1],0,angle), '#ffffff')
-    solid(x,z,Math.abs(len*Math.cos(angle))+2.8*Math.abs(Math.sin(angle)),Math.abs(len*Math.sin(angle))+2.8*Math.abs(Math.cos(angle)),3.2)
+    solid(x,z,Math.abs(len*Math.cos(angle))+2.8*Math.abs(Math.sin(angle)),Math.abs(len*Math.sin(angle))+2.8*Math.abs(Math.cos(angle)),3.2+pad)
   }
   van(40,31.8,11.3,-.012,white);van(57.4,31.9,8.2,-.035,'#efeada');van(72,31.7,10.6,.018,white);van(87,31.8,8.4,0,'#f0ece5')
-  van(104,40,7.4,.53,'#cfd8d3');van(99,52.7,7.1,1.54,white);van(32,48.9,7.55,-1.72,'#dfded1')
+  van(104,40,7.4,.53,'#cfd8d3')
+  if(!cantera){van(99,52.7,7.1,1.54,white);van(32,48.9,7.55,-1.72,'#dfded1')}
   function container(x:number,z:number,angle:number,c:string,y=0){
     const a=new Model().box([0,1.51,0],[8,3,3.2],c)
     for(const sign of [-1,1])for(let i=-14;i<15;i++)a.box([i*.267,1.5,sign*1.601],[.114,2.88,.055],new T.Color(c).multiplyScalar(.8))
@@ -151,71 +161,73 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
     m.add(a.geometry(),pose([x,y+ground(x,z),z],[1,1,1],0,angle),'#ffffff')
   }
   container(33,40,-.03,glass);container(117,40,1.36,rust);container(117,40,1.36,navy,3)
-  solid(117,40,6,9,6.3)
-  for(let i=0;i<3;i++)detail.box([115.8-.33*i,4.73,37.9+1.71*i],[.24,1.2,1.5],glass,0,-.21)
+  solid(117,40,6,9,6.3+pad)
+  for(let i=0;i<3;i++)detail.box([115.8-.33*i,4.73+pad,37.9+1.71*i],[.24,1.2,1.5],glass,0,-.21)
   // Three staggered aluminum bleacher banks.
   for(const [group,x] of [32,63,94].entries()){
-    const z=7.4,w=21.5
+    const z=7.4,w=21.5,bench=cantera?3:0
     for(let row=0;row<4;row++){
-      const b=.45+row*.58,t=z-row*1.62
+      const b=bench+.45+row*.58,t=z-row*1.62
       m.box([x,b,t],[w,.18,1.62],'#9c9080')
       m.box([x,b+.04,t+.77],[w,.13,.128],alloy)
-      for(const a of [-10.6,-5,0,5,10.6])m.box([x+a,b*.5-.07,t],[.075,b+.37,.11],steel)
+      for(const a of [-10.6,-5,0,5,10.6])m.box([x+a,(b+bench)*.5-.07,t],[.075,b-bench+.37,.11],steel)
       for(let i=0;i<19;i++){
         if(rng()<.14||i===9)continue
         crowd(x+(i-9)*1.105+rng()*.25,t+.11,rng()*.48-.24,b+.08)
       }
     }
-    for(let i=-10;i<=10;i+=2)m.box([x+i,2.57,z-5.6],[.072,2.4,.072],steel)
-    for(const y of [2.77,3.55])m.box([x,y,z-5.6],[21.5,.065,.065],steel)
+    for(let i=-10;i<=10;i+=2)m.box([x+i,2.57+bench,z-5.6],[.072,2.4,.072],steel)
+    for(const y of [2.77,3.55])m.box([x,y+bench,z-5.6],[21.5,.065,.065],steel)
     for(let i=0;i<10;i++)crowd(x-10+20*rng(),z+1.74+rng()*1.6,rng()*.82-.41)
-    solid(x,z-2,w,6,3.8)
+    solid(x,z-2,w,6,3.8+bench)
   }
   // Gantry, lattice legs, sponsor panels and the dropping start bar.
   for(const z of [12.07,25.93]){
-    for(const a of [-.36,.36])m.box([60+a,3.56,z],[.105,7.19,.154],navy)
-    for(let i=0;i<8;i++)m.rod([59.64,i*.86,z],[60.36,i*.86+.78,z],.079,alloy)
-    m.box([60,.66,z],[.98,1.42,.96],rust)
+    for(const a of [-.36,.36])m.box([60+a,3.56+pad,z],[.105,7.19,.154],navy)
+    for(let i=0;i<8;i++)m.rod([59.64,i*.86+pad,z],[60.36,i*.86+.78+pad,z],.079,alloy)
+    m.box([60,.66+pad,z],[.98,1.42,.96],cantera?ochre:rust)
   }
-  m.box([60,6.93,19],[.66,1.59,14.5],navy)
-  m.box([60,7.78,19],[.71,.119,14.6],ochre)
-  for(const s of [-1,1])sign(root,'ARROYO   /   OPEN',navy,white,[60+s*.34,6.99,19],11.4,1.49,s*Math.PI/2)
+  m.box([60,6.93+pad,19],[.66,1.59,14.5],navy)
+  m.box([60,7.78+pad,19],[.71,.119,14.6],ochre)
+  for(const s of [-1,1])sign(root,cantera?'CANTERA DEL CÓNDOR':'ARROYO   /   OPEN',navy,white,[60+s*.34,6.99+pad,19],11.4,1.49,s*Math.PI/2)
   const bar=new Model()
   for(let i=0;i<=10;i++)bar.rod([0,0,(i-5)*1.09],[0,.53,(i-5)*1.09],.052,steel)
   bar.box([0,.53,0],[.06,.07,10.98],ochre)
-  const gate=bar.put(root);gate.position.set(60.38,.37,19)
-  // Fascia and timbers anchored against the outer lip.
-  const slope=(s:number,offset:number):V=>{
-    const d=half(s)+offset,{x,z}=point(s,d)
-    return [x,level(s,d)+.028,z]
+  const gate=bar.put(root);gate.position.set(60.38,level(0,0)+.01,19)
+  if(!cantera){
+    // Fascia and timbers anchored against the outer lip.
+    const slope=(s:number,offset:number):V=>{
+      const d=half(s)+offset,{x,z}=point(s,d)
+      return [x,level(s,d)+.015,z]
+    }
+    const boards=['#737b7e','#717a7c','#838783','#767c7e','#797f81']
+    for(let i=0;i<42;i++){
+      const s=LIP-14.7+i*.35
+      const deck=(s:number,j:number):V=>{
+        const d=half(s)-j*(half(s)+.34)/12
+        const pt=point(s,d)
+        return [pt.x,level(s,d)+.014,pt.z]
+      }
+      for(let j=0;j<12;j++){
+        const u=deck(s,j),v=deck(s,j+1),a=deck(s+.35,j),b=deck(s+.35,j+1)
+        const c=j===0||j===11?(i%6<3?ochre:'#3d4140'):boards[(i*3+j%2)%boards.length]
+        m.quad(u,a,b,v,c)
+        if(j===0||j===11)detail.rod(u,a,.049,steel)
+        if(i%2===0)detail.rod(u,v,.032,'#4f5150')
+      }
+      const a=slope(s,0),b=slope(s+.35,0)
+      const bottom=(a:V):V=>[a[0],ground(a[0],a[2]+.64),a[2]+.64]
+      const outside=(a:V):V=>[a[0],a[1]-.085,a[2]+.61]
+      m.quad(a,b,outside(b),outside(a),'#4a4d4a')
+      m.rod(outside(a),outside(b),.17,navy)
+      if(i%6===0&&i>=6){
+        const end=outside(slope(s+2.1,0))
+        m.rod(bottom(a),outside(a),.15,'#524537')
+        m.rod(bottom(a),end,.133,alloy);m.rod(bottom(slope(s+2.1,0)),outside(a),.11,steel)
+      }
+    }
+    m.rod([71,ground(71,78.32),78.32],[71,level(LIP,5.9),78.32],.22,navy)
   }
-  const boards=['#737b7e','#717a7c','#838783','#767c7e','#797f81']
-  for(let i=0;i<42;i++){
-    const s=LIP-14.7+i*.35
-    const deck=(s:number,j:number):V=>{
-      const d=half(s)-j*(half(s)+.34)/12
-      const pt=point(s,d)
-      return [pt.x,level(s,d)+.027,pt.z]
-    }
-    for(let j=0;j<12;j++){
-      const u=deck(s,j),v=deck(s,j+1),a=deck(s+.35,j),b=deck(s+.35,j+1)
-      const c=j===0||j===11?(i%6<3?ochre:'#3d4140'):boards[(i*3+j%2)%boards.length]
-      m.quad(u,a,b,v,c)
-      if(j===0||j===11)detail.rod(u,a,.049,steel)
-      if(i%2===0)detail.rod(u,v,.032,'#4f5150')
-    }
-    const a=slope(s,0),b=slope(s+.35,0)
-    const bottom=(a:V):V=>[a[0],ground(a[0],a[2]+.64),a[2]+.64]
-    const outside=(a:V):V=>[a[0],a[1]-.085,a[2]+.61]
-    m.quad(a,b,outside(b),outside(a),'#4a4d4a')
-    m.rod(outside(a),outside(b),.17,navy)
-    if(i%6===0&&i>=6){
-      const end=outside(slope(s+2.1,0))
-      m.rod(bottom(a),outside(a),.15,'#524537')
-      m.rod(bottom(a),end,.133,alloy);m.rod(bottom(slope(s+2.1,0)),outside(a),.11,steel)
-    }
-  }
-  m.rod([71,ground(71,78.32),78.32],[71,level(LIP,5.9),78.32],.22,navy)
   // Course furniture follows the camber and never intrudes into the wheel path.
   function enclosure(s:number,side:number,len:number,pattern:number){
     const at=(n:number,z:number):V=>{
@@ -241,7 +253,7 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
     }
   }
   enclosure(1,-1,34,1);enclosure(11,1,28,0);enclosure(WEST+44,-1,33,2)
-  enclosure(FRONT-22,-1,35,1);enclosure(FRONT+45,1,28,0)
+  enclosure(FRONT-22,-1,35,1);enclosure(FRONT+(cantera?55:45),1,cantera?18:28,0)
   enclosure(EAST-13,-1,44,1);enclosure(EAST+12,1,34,2)
   enclosure(EAST+57,-1,29,1);enclosure(LAP-43,1,41,0)
   function tires(s:number,side:number,n:number){
@@ -250,7 +262,9 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
       for(let k=0;k<2+(j%4===0?1:0);k++)detail.add(wheel,pose([x,ground(x,z)+.105+.21*k,z],[1,1,1],Math.PI/2),dark)
     }
   }
-  tires(WEST+29,1,14);tires(FRONT-24,1,10);tires(FRONT+41,1,9);tires(EAST+39,-1,12);tires(LAP-36,-1,11)
+  tires(WEST+29,1,14);tires(FRONT-24,1,10)
+  if(!cantera)tires(FRONT+41,1,9)
+  tires(EAST+39,-1,12);tires(LAP-36,-1,11)
   for(let i=0;i<6;i++){
     const x=25+i*16
     flag(x,61.6,[ochre,navy,rust,navy,rust,ochre][i],4+1.2*rng())
@@ -263,7 +277,7 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
       detail.cyl([x,y+.51,z],.318,1.03,i%4?rust:navy)
       for(const h of [.12,.66,.97])detail.cyl([x,y+h,z],.329,.051,h===.66?white:steel)
     }
-    else detail.add(wheel,pose([x,.16,z],[1,1,1],Math.PI/2),dark)
+    else detail.add(wheel,pose([x,.16+pad,z],[1,1,1],Math.PI/2),dark)
   }
   for(let i=0;i<74;i++){
     const s=LAP*rng(),d=-(half(s)+3.6+2.1*rng()),{x,z,angle}=point(s,d)
@@ -300,7 +314,7 @@ export function venue(root:T.Object3D,director:Director,wind:{value:number}){
     detail.rod([x-.195,y+1.3,z+.08],[x+.195,y+1.3,z+.08],.048,ochre)
     detail.box([x-.2,y+1.38,z+.08],[.225,.064,.12],dark)
   }
-  sign(root,'PIT   /   01',navy,white,[33,2.16,41.79],5.7,.94,-.03)
+  sign(root,'PIT   /   01',navy,white,[33,2.16+pad,41.79],5.7,.94,-.03)
   const fabric=mat(.85);fabric.side=T.DoubleSide
   m.put(root,fabric);detail.put(root,fabric,false)
   return {spots,animate(race:Race){gate.rotation.z=smooth(-.1,.16,race.time)*Math.PI*.5}}

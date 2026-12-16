@@ -49,7 +49,7 @@ export function audience(root:T.Object3D,spots:CrowdSpot[]){
     const t=race.time
     if(Math.abs(t-last)<.075)return
     last=t
-    const events=race.events.slice(-22).filter(e=>t-e.time<1.72&&['pass','fall','jump','finish'].includes(e.kind))
+    const events=race.events.slice(-22).filter(e=>t-e.time<1.72&&['pass','fall','jump','trick','finish'].includes(e.kind))
     crowd.forEach((c,i)=>{
       const f=c.phase,walk=c.walk,pos=f+t*c.pace*.52,x=c.x+(walk?Math.sin(pos)*4:0)
       const y=walk?ground(x,c.z):c.y

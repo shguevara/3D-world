@@ -1,4 +1,5 @@
 // QA hooks are active only on the local Vite development server.
+import {cantera} from './track.ts'
 export async function save(name:string,body:Blob|string){
   if(!import.meta.env.DEV)return
   const res=await fetch('/__capture/'+name,{method:'POST',headers:{'X-Race-Inspection':'local'},body})
@@ -16,7 +17,7 @@ export function startRecording(canvas:HTMLCanvasElement,seconds:number){
   rec.ondataavailable=e=>{if(e.data.size)pieces.push(e.data)}
   rec.onstop=()=>{
     source.getTracks().forEach(t=>t.stop())
-    save('arroyo-open.webm',new Blob(pieces,{type:mimeType})).then(()=>console.log('Saved recording'))
+    save(cantera?'cornisa.webm':'arroyo-riders.webm',new Blob(pieces,{type:mimeType})).then(()=>console.log('Saved recording'))
   }
   rec.start(1000)
   setTimeout(()=>rec.stop(),seconds*1000)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { ground, nearest, half, rand, clamp, smooth } from './track.ts'
+import { ground, nearest, half, rand, clamp, smooth, cantera } from './track.ts'
 import { Model, mat, pose, type V } from './model.ts'
 
 // Wind is evaluated per vertex, so the overhead is independent of the number of clumps.
@@ -19,9 +19,9 @@ export function nature(root:T.Object3D,time:{value:number}){
   const grass=new Model(),wood=new Model(),rocks=new Model(),leaves=new Model()
   const sprays=new Model(),leafRng=rand(413)
   const stone=new T.IcosahedronGeometry(.5,0),bush=new T.IcosahedronGeometry(.5,1)
-  const dirt=['#a1815b','#a48963','#ead293','#95805d','#907960','#705c49','#c8b88c']
+  const dirt=cantera?['#465462','#9b9f97','#cad0ca','#616766','#7b8791']:['#a1815b','#a48963','#ead293','#95805d','#907960','#705c49','#c8b88c']
   const river=['#70665e','#9d9185','#91877c','#bca992','#d0bca2','#a19381','#7d7164']
-  const foliage=['#738041','#8b9148','#586f3e','#a3a255','#9d9b60','#647e4a','#708756']
+  const foliage=cantera?['#365654','#66785d','#527062','#547963']:['#738041','#8b9148','#586f3e','#a3a255','#9d9b60','#647e4a','#708756']
   const straw=['#9a853d','#d5b56a','#bbae62','#eed393','#9ea14d','#afa961','#9b954c','#aea24c']
   const pebble=(x:number,z:number,scale:number,c:string)=>{
     rocks.add(stone,pose([x,ground(x,z)+scale*.044,z],[scale,.4*scale+rnd()*.37*scale,.47*scale+rnd()*.63*scale],rnd()*.6,6*rnd(),rnd()*.32),c)
@@ -54,11 +54,12 @@ export function nature(root:T.Object3D,time:{value:number}){
       }
     }
   }
-  for(let i=0;i<850;i++){
+  if(!cantera)for(let i=0;i<850;i++){
     const z=78.22+rnd()*11.34,x=74.65+(z-80)*.24+(rnd()-.5)*(12.3+Math.sin(z)*2.3)
     pebble(x,z,.14+rnd()**1.9*.97,pick(river))
   }
   for(const [x,z,scale] of [[6.5,14,.92],[12,8,.77],[21.4,3,1.13],[4,25,.67],[5,64,.94],[25,83,.8],[28,38,.68],[43,59,.58],[101,54,.55],[121,83,1.01],[130,77,.64],[138,14,.94],[125,5,1.05],[117,6,.83],[136,67,.64],[33,52,.47]]){
+    if(cantera&&(x<26||x===33||x===101||x===138))continue
     const y=ground(x,z),h=scale*5.85,top:V=[x+.26*scale,y+h*.86,z-.29*scale]
     const moss=pick(foliage)
     wood.rod([x,y-.17,z],top,.34*scale,'#6d5132')

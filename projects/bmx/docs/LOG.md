@@ -43,3 +43,13 @@ The restore test used a fresh archive of `fe80da4` with a separate dependency di
 ```
 
 [Controls and build instructions](../README.md) · [Visual review](Review.html) · [Validation results](VALIDATION.md)
+
+## BMX-02 and Cantera del Cóndor · 16 December 2026
+
+The new standalone edition contains both maps. Arroyo retains the original physics and opening sequence. Camera and model updates apply to both courses. The high route, two aerial tricks and Jump cam are specific to Cantera. See the [release review, flight measurements and reproduction steps](CANTERA.md).
+
+Built with `npm run build` and `node tools/portable.mjs`. The standalone page is 638,062 bytes. Its SHA-256 digest is
+
+```text
+DD34EE49DCED14B361CC9D7008CC588F3E5B4E88EE24F47B5A19A8C94C7BE246
+```

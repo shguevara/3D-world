@@ -40,7 +40,7 @@ test('Pi serves only the standalone page at the dedicated route',async t => {
     try {await get('/',{method:'HEAD'}); break}
     catch(err) { if(i===59 || proc.exitCode!==null) throw err; await delay(50) }
   }
-  for(const path of ['/','/demo/bmx/','/demo/bmx/index.html?view=Cinema']) {
+  for(const path of ['/','/demo/bmx/','/demo/bmx/?map=cantera&n=10&seed=431','/demo/bmx/index.html?view=Cinema']) {
     const res = await get(path)
     assert.equal(res.status,200)
     assert.equal(res.headers.get('x-bmx-revision'),revision)
@@ -51,6 +51,9 @@ test('Pi serves only the standalone page at the dedicated route',async t => {
   const redirect = await get('/demo/bmx?view=Inspect&r=39')
   assert.equal(redirect.status,301)
   assert.equal(redirect.headers.get('location'),'/demo/bmx/?view=Inspect&r=39')
+  const quarry = await get('/demo/bmx?map=cantera&view=Cornisa')
+  assert.equal(quarry.status,301)
+  assert.equal(quarry.headers.get('location'),'/demo/bmx/?map=cantera&view=Cornisa')
   for(const path of ['/.env','/demo/bmx/.env','/demo/bmx/REVISION','/server.mjs','/start.sh','/demo/other/']) {
     assert.equal((await get(path)).status,404)
   }

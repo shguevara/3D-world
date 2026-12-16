@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { ground, level, point, nearest, LAP, FRONT, bend, rand, clamp, half, smooth, laneOffset } from './track.ts'
+import { ground, level, point, nearest, LAP, FRONT, bend, rand, clamp, half, smooth, laneOffset, cantera } from './track.ts'
 import { canvas, Model, type V } from './model.ts'
 
 const tau=Math.PI*2
@@ -21,17 +21,24 @@ function earthMap(w:number,h:number,kind:'grass'|'course'|'rock'|'fine'){
       if(kind==='grass'){
         const worn=smooth(.0,.47,mid*.5+coarse+little*.27)
         const l=base*.85
-        red=191+l-59*worn;green=167+l-35*worn;blue=110+l-26*worn
+        if(cantera){
+          // Crushed blue shale and sparse patches of mineral dust.
+          red=156+l-42*worn;green=155+l-28*worn;blue=145+l-9*worn
+        }else {red=191+l-59*worn;green=167+l-35*worn;blue=110+l-26*worn}
       }else if(kind==='course'){
         const groove=value(16*u,256*v)*12+value(4*u,64*v)*25
         const edge=smooth(.32,.5,Math.abs(v-.5)+mid*.085)
         const shade=base*.62+groove+26*edge
         red=177+shade;green=106+shade+edge*17;blue=65+shade*.81+13*edge
+        if(cantera){red+=15;green+=21;blue+=12}
       }else if(kind==='rock'){
         const z=v+.025*Math.sin(u*tau*2)+.016*mid+.019*coarse
         const band=26*Math.sin(z*tau*2)+9*Math.cos(z*tau*6)+8*Math.sin(z*tau*19)
         const l=band+base*.76+35*smooth(.475,.53,Math.abs(z-.5))
-        red=128+l;green=83+l*.81;blue=47+l*.67
+        if(cantera){
+          const vein=33*smooth(.94,1,Math.sin((z+.035*little)*tau*5))+19*value(u*18,z*23)
+          red=81+l+vein;green=93+l+vein;blue=104+l+vein
+        }else {red=128+l;green=83+l*.81;blue=47+l*.67}
       }else red=green=blue=145+grain*1.25+mid*14+little*35
       a[i]=red;a[i+1]=green;a[i+2]=blue;a[i+3]=255
     }
@@ -79,7 +86,7 @@ export function land(root:T.Object3D){
     const wear=smooth(35,44,x)*smooth(110,96,x)*smooth(3.8,.6,lane+value(x,z)*2)
     const shade=1+.32*value(x*.23,z*.23)+.24*value(x*1.25,z*1.25)-.17*(1-smooth(0,2.8,dist))
     // Worn ground, shade beneath service bays and a cool bed of gravel in the wash.
-    const wash=smooth(8,2.4,Math.abs(x-74.6-(z-80)*.24)+value(x*.68,z*.63)*4)*smooth(76,80,z)
+    const wash=cantera?0:smooth(8,2.4,Math.abs(x-74.6-(z-80)*.24)+value(x*.68,z*.63)*4)*smooth(76,80,z)
     const bay=Math.hypot(x-47-9.5*clamp(Math.round((x-47)/9.5),0,4),z-40.7)
     const satellite=Math.hypot(x-45-20*clamp(Math.round((x-45)/20),0,2),z-52)
     const baked=1-.44*smooth(5.7,2.7,bay)-.36*smooth(4.3,1.4,satellite)-.33*smooth(2.5,.5,Math.abs(z-31.8))*smooth(32,38,x)*smooth(94,87,x)
@@ -88,12 +95,16 @@ export function land(root:T.Object3D){
     if(i<nx&&j<nz&&dist>-.85)main.face(j*(nx+1)+i,nx+1)
   }
   main.add(root,turf,fine,.11)
-  const ring=new Strip(), rows=1120,cols=36
+  const ring=new Strip(), rows=cantera?1440:1120,cols=cantera?44:36
   for(let i=0;i<=rows;i++){
     const s=i*LAP/rows,w=half(s),bank=bend(s)
     for(let j=0;j<=cols;j++){
       const t=(j-cols/2)/(cols/2-5)
-      const d=laneOffset(clamp(t,-1,1),w)+Math.sign(t)*Math.max(0,Math.abs(t)-1)*13*.54
+      // Exact vertices along both walls of the separated lanes. Leave the space
+      // between the rails open so the truss and its foundation can be seen.
+      const ad=Math.abs(j-cols/2)
+      const d=cantera?Math.sign(t)*(ad<3?ad/3:ad<=17?1+(ad-3)*(w-1)/14:w+(ad-17)*.54)
+        :laneOffset(clamp(t,-1,1),w)+Math.sign(t)*Math.max(0,Math.abs(t)-1)*13*.54
       const {x,z}=point(s,d),dist=Math.max(0,Math.abs(d)-w)
       const h=dist>0?ground(x,z):level(s,d)
       const rut=(d+.48+1.28*Math.sin(s*.143)+.34*Math.sin(s*.44))
@@ -102,10 +113,11 @@ export function land(root:T.Object3D){
       const rake=1+clamp(point(s,d).angle===Math.PI?-slope:slope,-.6,.6)*.65
       const dirt=rake*(1-racing)*(.97+.088*Math.sin(s*.29)+.105*value(s*.45,d*.9))
       const edgeFade=smooth(w-.85,w+.9,Math.abs(d))
-      const relief=1-smooth(11,5,Math.abs(x-75))*smooth(75,81,z)*.51
+      const relief=cantera?1:1-smooth(11,5,Math.abs(x-75))*smooth(75,81,z)*.51
       c.setScalar((dirt*(1-edgeFade)+edgeFade)*relief)
       ring.vertex(x,h+.003,z,i/rows*6,.5+d/14,c)
-      if(i<rows&&j<cols)ring.face(i*(cols+1)+j,cols+1,true)
+      const opening=cantera&&s>FRONT+18&&s<FRONT+56&&j>=19&&j<25
+      if(i<rows&&j<cols&&!opening)ring.face(i*(cols+1)+j,cols+1,true)
     }
   }
   const bump=fine.clone();bump.repeat.set(18,5);bump.needsUpdate=true
@@ -148,9 +160,10 @@ export function land(root:T.Object3D){
     const z=side>=2?90*t:side===0?0:90,y=-.83-veins()*4.67
     if(y>ground(x,z)-.24)continue
     const size=.032+.132*veins()**3
-    plinth.box([x,y+.078*Math.sin(t*56),z],[size,.38*size,size],i%3===0?'#ae7857':'#ceac80',.13,t*4,.16)
+    const tint=cantera?(i%3===0?'#929a9e':'#869299'):(i%3===0?'#ae7857':'#ceac80')
+    plinth.box([x,y+.078*Math.sin(t*56),z],[size,.38*size,size],tint,.13,t*4,.16)
   }
-  plinth.box([72,-5.76,45],[144,.13,90],'#704733')
+  plinth.box([72,-5.76,45],[144,.13,90],cantera?'#35424c':'#704733')
   plinth.put(root,undefined,false)
   const shadow=new T.Mesh(new T.PlaneGeometry(180,124),new T.MeshBasicMaterial({transparent:true,depthWrite:false,map:canvas(512,384,ctx=>{
     ctx.filter='blur(12px)';ctx.fillStyle='rgba(55,38,26,.26)';ctx.fillRect(53,51,408,277)
@@ -166,7 +179,7 @@ export function land(root:T.Object3D){
   }
   for(let i=0;i<124;i++){
     const s=i*LAP/62+(i%2?.5:0),d=half(s)*(i<62?1:-1),{x,z}=point(s,d),y=level(s,d)
-    if(s>FRONT+26&&s<FRONT+44)continue
+    if(s>FRONT+(cantera?14:26)&&s<FRONT+(cantera?59:44))continue
     const a=.27+rng()*.09
     marks.cyl([x,y+a*.5,z],.052,a,'#faf6e3');marks.cyl([x,y+a,z],.055,.085,'#df5026')
   }
