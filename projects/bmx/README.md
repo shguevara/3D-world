@@ -79,6 +79,7 @@ The [release instructions](pi/README.md) describe the dedicated BMX service on p
 
 ## Project material
 
+- [Retrospectiva de BMX-01 y devolución del usuario (ES)](docs/RETROSPECTIVA-BMX-01.md)
 - [Production plan](BMX-01-PLAN.md)
 - [Runtime architecture and asset production](docs/PRODUCTION.md)
 - [Testing, benchmarks and limitations](docs/VALIDATION.md)
